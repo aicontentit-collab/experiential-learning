@@ -1,3 +1,6 @@
-# Lumière Optics — 3D Eye Optics Clinic & Business Sim
+# Experiential Learning — Optics & Entrepreneurship Portal
 
-An interactive 3D realistic eye-optics simulation game flowing through **Biology → Physics → Game → Maths → Entrepreneurship**.
+An interactive learning portal combining:
+- **Optic Emporium — The Eyewear Entrepreneur** (`/games/eyewear-entrepreneur.html`)
+- **3D Human Eye Explorer** (`/sims/eye-explorer.html`)
+- **Unit Economics & Break-Even Lab** (`/sims/unit-economics.html`)

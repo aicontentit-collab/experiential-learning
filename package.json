@@ -1,5 +1,5 @@
 {
-  "name": "scrren2docs",
+  "name": "experiential-learning",
   "version": "1.0.0",
   "description": "An interactive 3D realistic eye-optics simulation game flowing through **Biology → Physics → Game → Maths → Entrepreneurship**.",
   "main": "index.js",
