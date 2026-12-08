@@ -1,4 +1,9 @@
 import './unit-economics.css';
+import { attachSimScoreWidget } from '../utils/SimScoreWidget.js';
+
+const scoreWidget = attachSimScoreWidget({ gameId: 'unit-economics' });
+let interactionSteps = 0;
+let bestNetProfit = 0;
 
 const inputs = {
   lens: document.getElementById('in-lens'),
@@ -164,7 +169,25 @@ function update() {
   }
 
   drawChart(unitCost, price, fixed, monthlyUnits, breakEven);
+
+  let masteryScore = 200 + Math.min(5, interactionSteps) * 40;
+  if (unitProfit > 0) masteryScore += 150;
+  if (marginPct >= 35 && marginPct <= 70) masteryScore += 150;
+  if (monthlyNet > 0) masteryScore += 150;
+  if (monthlyNet >= 15000 && breakEven && breakEven <= 120) masteryScore += 150;
+  bestNetProfit = Math.max(bestNetProfit, monthlyNet);
+
+  scoreWidget.updateMetrics({
+    score: Math.min(1000, masteryScore),
+    accuracyPct: Math.min(100, Math.round(masteryScore / 10)),
+    netProfit: bestNetProfit
+  });
 }
 
-Object.values(inputs).forEach((el) => el.addEventListener('input', update));
+Object.values(inputs).forEach((el) =>
+  el.addEventListener('input', () => {
+    interactionSteps += 1;
+    update();
+  })
+);
 update();

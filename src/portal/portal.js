@@ -119,8 +119,8 @@ function renderCatalog(filterCat = 'all') {
     if (activeInvite) {
       inviteBanner.classList.remove('hidden');
       inviteBanner.innerHTML = `
-        <span>🎯 Challenge Invite Active: <strong>${activeInvite}</strong> — Play Optic Emporium &amp; submit your score to the leaderboard!</span>
-        <a class="admin-nav-pill" href="/games/eyewear-entrepreneur.html?invite=${encodeURIComponent(activeInvite)}">Play Now →</a>
+        <span>🎯 Challenge Invite Active: <strong>${activeInvite}</strong> — Choose a game or simulation &amp; submit your score to the leaderboard!</span>
+        <a class="admin-nav-pill" href="/games/eyewear-entrepreneur.html?invite=${encodeURIComponent(activeInvite)}">Play Optic Emporium →</a>
       `;
     } else {
       inviteBanner.classList.add('hidden');
@@ -132,10 +132,9 @@ function renderCatalog(filterCat = 'all') {
 
   grid.innerHTML = items
     .map((app) => {
-      const appHref =
-        activeInvite && app.id === 'eyewear-entrepreneur'
-          ? `${app.href}?invite=${encodeURIComponent(activeInvite)}`
-          : app.href;
+      const appHref = activeInvite
+        ? `${app.href}?invite=${encodeURIComponent(activeInvite)}`
+        : app.href;
       const thumbHTML =
         app.thumbType === 'image'
           ? `

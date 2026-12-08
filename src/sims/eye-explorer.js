@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import './sim-shared.css';
 import { createStudioEnvironment } from '../three/StudioEnvironment.js';
 import { EyeAnatomy3D } from '../three/EyeAnatomy3D.js';
+import { attachSimScoreWidget } from '../utils/SimScoreWidget.js';
 
 const CONDITIONS = {
   normal: {
@@ -111,6 +112,25 @@ const btnNextStage = document.getElementById('btn-next-stage');
 const labelsSvg = document.getElementById('labels-svg');
 const labelsLayer = document.getElementById('labels-layer');
 
+const scoreWidget = attachSimScoreWidget({ gameId: 'eye-explorer' });
+const visitedStages = new Set(['explore']);
+const inspectedParts = new Set();
+const testedConds = new Set(['normal']);
+let usedLabelsBonus = false;
+
+function recomputeEyeScore() {
+  const stagePts = visitedStages.size * 150; // up to 600
+  const labelPts = usedLabelsBonus ? 100 : 0; // up to 100
+  const partPts = Math.min(4, inspectedParts.size) * 50; // up to 200
+  const condPts = Math.min(2, Math.max(0, testedConds.size - 1)) * 50; // up to 100
+  const total = Math.min(1000, stagePts + labelPts + partPts + condPts);
+  scoreWidget.updateMetrics({
+    score: total,
+    accuracyPct: Math.round(total / 10),
+    netProfit: 0
+  });
+}
+
 let labelNodes = [];
 
 function setInspector(title, body) {
@@ -138,6 +158,8 @@ function rebuildLabelElements() {
     pill.innerHTML = `<span class="eye-label-title">${anchor.label}</span><span class="eye-label-sub">${anchor.sub}</span>`;
     pill.addEventListener('click', () => {
       eye3D.highlightPart(anchor.id);
+      inspectedParts.add(anchor.id);
+      recomputeEyeScore();
       const partMesh = eye3D.parts[anchor.id];
       if (partMesh?.userData?.title) {
         setInspector(partMesh.userData.title, partMesh.userData.subtitle);
@@ -242,6 +264,9 @@ function setStage(stageKey) {
   const cfg = STAGES[stageKey];
   if (!cfg) return;
   currentStage = stageKey;
+  visitedStages.add(stageKey);
+  if (stageKey === 'cutaway') usedLabelsBonus = true;
+  recomputeEyeScore();
 
   document.querySelectorAll('[data-stage]').forEach((b) => {
     b.classList.toggle('active', b.dataset.stage === stageKey);
@@ -299,6 +324,8 @@ canvas.addEventListener('pointerup', (e) => {
     const info = hits[0].object.userData;
     if (info?.partId) {
       eye3D.highlightPart(info.partId);
+      inspectedParts.add(info.partId);
+      recomputeEyeScore();
       setInspector(info.title, info.subtitle);
       labelNodes.forEach((n) => n.pill.classList.toggle('active', n.anchor.id === info.partId));
     }
@@ -317,6 +344,10 @@ btnNextStage.addEventListener('click', () => {
 btnLabels.addEventListener('click', () => {
   userTouchedLabels = true;
   labelsVisible = !labelsVisible;
+  if (labelsVisible) {
+    usedLabelsBonus = true;
+    recomputeEyeScore();
+  }
   updateLabelsButton();
   rebuildLabelElements();
 });
@@ -337,6 +368,8 @@ document.querySelectorAll('[data-cond]').forEach((btn) => {
     const cond = CONDITIONS[condKey];
     if (!cond) return;
     currentCond = condKey;
+    testedConds.add(condKey);
+    recomputeEyeScore();
     document.querySelectorAll('[data-cond]').forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
     eye3D.setCustomerParams(cond);

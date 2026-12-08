@@ -1,18 +1,39 @@
-import { loadCloudDb, saveCloudDb, sanitizePhone } from './_store.js';
+import { metric } from '@vercel/functions';
+import {
+  GAME_CATALOG,
+  deleteEntryById,
+  listEntries,
+  listInvites,
+  resolveGameMeta,
+  sanitizePhone,
+  saveEntry
+} from './_store.js';
+
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store, max-age=0'
+};
 
 export async function GET(request) {
   try {
     const url = new URL(request.url);
     const inviteFilter = (url.searchParams.get('invite') || '').trim().toUpperCase();
-    const db = await loadCloudDb();
+    const gameFilter = (url.searchParams.get('game') || '').trim().toLowerCase();
 
-    const sorted = [...db.entries].sort(
+    const [entries, invites] = await Promise.all([listEntries(), listInvites()]);
+
+    const sorted = [...entries].sort(
       (a, b) => b.score - a.score || (b.netProfit || 0) - (a.netProfit || 0)
     );
-    const filtered =
-      inviteFilter && inviteFilter !== 'ALL'
-        ? sorted.filter((e) => (e.inviteCode || 'DIRECT').toUpperCase() === inviteFilter)
-        : sorted;
+
+    const filtered = sorted.filter((e) => {
+      if (inviteFilter && inviteFilter !== 'ALL') {
+        if ((e.inviteCode || 'DIRECT').toUpperCase() !== inviteFilter) return false;
+      }
+      if (gameFilter && gameFilter !== 'all') {
+        if ((e.gameId || 'eyewear-entrepreneur').toLowerCase() !== gameFilter) return false;
+      }
+      return true;
+    });
 
     const ranked = filtered.map((entry, idx) => ({ ...entry, rank: idx + 1 }));
     const totalPlayers = ranked.length;
@@ -23,24 +44,33 @@ export async function GET(request) {
         : 0;
 
     const inviteInfo = inviteFilter
-      ? db.invites.find((i) => i.code.toUpperCase() === inviteFilter) || null
+      ? invites.find((i) => i.code.toUpperCase() === inviteFilter) || null
       : null;
 
-    return Response.json({
-      ok: true,
-      entries: ranked,
-      invites: db.invites,
-      inviteInfo,
-      stats: {
-        totalPlayers,
-        highestScore,
-        avgScore,
-        activeLinks: db.invites.length
-      }
-    });
+    return Response.json(
+      {
+        ok: true,
+        entries: ranked,
+        invites,
+        games: Object.values(GAME_CATALOG),
+        inviteInfo,
+        storageMode: process.env.BLOB_READ_WRITE_TOKEN ? 'vercel-blob' : 'memory-fallback',
+        stats: {
+          totalPlayers,
+          highestScore,
+          avgScore,
+          activeLinks: invites.length
+        }
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (err) {
     console.error('GET /api/leaderboard failed:', err);
-    return Response.json({ ok: false, error: 'Failed to load leaderboard' }, { status: 500 });
+    metric('leaderboard.fetch', 1, { outcome: 'error' });
+    return Response.json(
+      { ok: false, error: 'Failed to load leaderboard' },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
   }
 }
 
@@ -53,38 +83,61 @@ export async function POST(request) {
     if (name.length < 2) {
       return Response.json(
         { ok: false, error: 'Please enter your full name (at least 2 characters).' },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
     if (!/^\d{10}$/.test(phone)) {
       return Response.json(
         { ok: false, error: 'Please enter a valid 10-digit mobile number.' },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
-    const db = await loadCloudDb();
-    const entry = {
+    const inviteCode = String(body.inviteCode || 'DIRECT').trim().toUpperCase() || 'DIRECT';
+    let resolvedGame = resolveGameMeta(body.gameId);
+
+    // If no explicit gameId was sent, infer from the invite link when possible
+    if (!body.gameId && inviteCode !== 'DIRECT') {
+      const invites = await listInvites();
+      const matchedInvite = invites.find((i) => i.code === inviteCode);
+      if (matchedInvite?.gameId && matchedInvite.gameId !== 'all-portal') {
+        resolvedGame = resolveGameMeta(matchedInvite.gameId);
+      }
+    }
+
+    const entry = await saveEntry({
       id: `plr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       name,
       phone,
+      gameId: resolvedGame.id,
+      gameTitle: resolvedGame.shortTitle,
+      gameIcon: resolvedGame.icon,
       score: Math.max(0, Math.round(Number(body.score) || 0)),
       accuracyPct: Math.max(0, Math.min(100, Math.round(Number(body.accuracyPct) || 0))),
       reputationPct: Math.max(0, Math.min(100, Math.round(Number(body.reputationPct) || 0))),
       netProfit: Math.round(Number(body.netProfit) || 0),
       customersServed: Math.max(0, Math.round(Number(body.customersServed) || 0)),
       level: Math.max(1, Math.round(Number(body.level) || 1)),
-      inviteCode: String(body.inviteCode || 'DIRECT').trim().toUpperCase() || 'DIRECT',
+      inviteCode,
       createdAt: new Date().toISOString()
-    };
+    });
 
-    db.entries.push(entry);
-    await saveCloudDb(db);
+    metric('leaderboard.score_submitted', 1, {
+      outcome: 'success',
+      game: entry.gameId
+    });
 
-    const sorted = [...db.entries].sort(
+    const allEntries = await listEntries();
+    // Ensure the just-saved entry is included even under eventual list propagation
+    if (!allEntries.some((e) => e.id === entry.id)) {
+      allEntries.push(entry);
+    }
+
+    const sameGameEntries = allEntries.filter((e) => e.gameId === entry.gameId);
+    const sorted = [...sameGameEntries].sort(
       (a, b) => b.score - a.score || (b.netProfit || 0) - (a.netProfit || 0)
     );
-    const rank = sorted.findIndex((e) => e.id === entry.id) + 1;
+    const rank = Math.max(1, sorted.findIndex((e) => e.id === entry.id) + 1);
     const topEntries = sorted.slice(0, 10).map((e, idx) => ({ ...e, rank: idx + 1 }));
 
     return Response.json(
@@ -95,11 +148,15 @@ export async function POST(request) {
         totalPlayers: sorted.length,
         topEntries
       },
-      { status: 201 }
+      { status: 201, headers: NO_STORE_HEADERS }
     );
   } catch (err) {
     console.error('POST /api/leaderboard failed:', err);
-    return Response.json({ ok: false, error: 'Failed to submit score' }, { status: 500 });
+    metric('leaderboard.score_submitted', 1, { outcome: 'error' });
+    return Response.json(
+      { ok: false, error: 'Failed to submit score' },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
   }
 }
 
@@ -107,13 +164,18 @@ export async function DELETE(request) {
   try {
     const url = new URL(request.url);
     const id = url.searchParams.get('id');
-    const db = await loadCloudDb();
-    if (id === 'ALL') db.entries = [];
-    else if (id) db.entries = db.entries.filter((e) => e.id !== id);
-    await saveCloudDb(db);
-    return Response.json({ ok: true });
+    await deleteEntryById(id);
+    metric('leaderboard.entry_deleted', 1, {
+      outcome: 'success',
+      scope: id === 'ALL' ? 'all' : 'single'
+    });
+    return Response.json({ ok: true }, { headers: NO_STORE_HEADERS });
   } catch (err) {
     console.error('DELETE /api/leaderboard failed:', err);
-    return Response.json({ ok: false, error: 'Failed to delete entry' }, { status: 500 });
+    metric('leaderboard.entry_deleted', 1, { outcome: 'error' });
+    return Response.json(
+      { ok: false, error: 'Failed to delete entry' },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
   }
 }

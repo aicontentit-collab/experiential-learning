@@ -1,10 +1,51 @@
-const LOCAL_DB_KEY = 'exp_learning_local_db_v1';
+const LOCAL_DB_KEY = 'exp_learning_local_db_v2';
+
+export const GAME_CATALOG = {
+  'eyewear-entrepreneur': {
+    id: 'eyewear-entrepreneur',
+    title: 'Optic Emporium — Eyewear Game',
+    shortTitle: 'Optic Emporium',
+    icon: '🎮',
+    path: '/games/eyewear-entrepreneur.html'
+  },
+  'eye-explorer': {
+    id: 'eye-explorer',
+    title: '3D Human Eye Explorer',
+    shortTitle: '3D Eye Explorer',
+    icon: '👁️',
+    path: '/sims/eye-explorer.html'
+  },
+  'unit-economics': {
+    id: 'unit-economics',
+    title: 'Unit Economics & Break-Even Lab',
+    shortTitle: 'Unit Economics Lab',
+    icon: '📊',
+    path: '/sims/unit-economics.html'
+  },
+  'all-portal': {
+    id: 'all-portal',
+    title: 'Full Portal (All Games & Labs)',
+    shortTitle: 'Full Portal',
+    icon: '🏠',
+    path: '/'
+  }
+};
+
+export function resolveGameMeta(gameId) {
+  const key = String(gameId || '').trim().toLowerCase();
+  return GAME_CATALOG[key] || GAME_CATALOG['eyewear-entrepreneur'];
+}
 
 const DEFAULT_INVITES = [
   {
     code: 'SEED2026',
     title: 'Seedstone Optics & Entrepreneurship Challenge',
-    createdAt: new Date().toISOString()
+    gameId: 'eyewear-entrepreneur',
+    gameTitle: GAME_CATALOG['eyewear-entrepreneur'].title,
+    gameShortTitle: GAME_CATALOG['eyewear-entrepreneur'].shortTitle,
+    gameIcon: GAME_CATALOG['eyewear-entrepreneur'].icon,
+    gamePath: GAME_CATALOG['eyewear-entrepreneur'].path,
+    createdAt: '2026-01-01T00:00:00.000Z'
   }
 ];
 
@@ -14,7 +55,10 @@ function readLocalDb() {
     if (!raw) return { invites: [...DEFAULT_INVITES], entries: [] };
     const parsed = JSON.parse(raw);
     return {
-      invites: Array.isArray(parsed.invites) && parsed.invites.length ? parsed.invites : [...DEFAULT_INVITES],
+      invites:
+        Array.isArray(parsed.invites) && parsed.invites.length
+          ? parsed.invites
+          : [...DEFAULT_INVITES],
       entries: Array.isArray(parsed.entries) ? parsed.entries : []
     };
   } catch {
@@ -32,10 +76,13 @@ function writeLocalDb(db) {
 
 async function tryJsonFetch(url, options) {
   try {
-    const res = await fetch(url, options);
+    const res = await fetch(url, {
+      cache: 'no-store',
+      ...options
+    });
     const ct = res.headers.get('content-type') || '';
     if (!ct.includes('application/json')) {
-      return null; // Fallback cleanly when static dev server hasn't reloaded API plugin
+      return null;
     }
     const data = await res.json();
     return { res, data };
@@ -62,8 +109,12 @@ export function getActiveInviteCode() {
   }
 }
 
-export async function fetchLeaderboard(inviteCode = '') {
-  const qs = inviteCode ? `?invite=${encodeURIComponent(inviteCode)}` : '';
+export async function fetchLeaderboard(inviteCode = '', gameId = '') {
+  const params = new URLSearchParams();
+  if (inviteCode) params.set('invite', inviteCode);
+  if (gameId && gameId !== 'ALL') params.set('game', gameId);
+  const qs = params.toString() ? `?${params.toString()}` : '';
+
   const apiRes = await tryJsonFetch(`/api/leaderboard${qs}`);
   if (apiRes) {
     if (!apiRes.res.ok || !apiRes.data.ok) {
@@ -74,21 +125,33 @@ export async function fetchLeaderboard(inviteCode = '') {
 
   const db = readLocalDb();
   const filter = inviteCode.trim().toUpperCase();
-  const sorted = [...db.entries].sort((a, b) => b.score - a.score || (b.netProfit || 0) - (a.netProfit || 0));
-  const filtered =
-    filter && filter !== 'ALL'
-      ? sorted.filter((e) => (e.inviteCode || 'DIRECT').toUpperCase() === filter)
-      : sorted;
+  const gFilter = gameId.trim().toLowerCase();
+  const sorted = [...db.entries].sort(
+    (a, b) => b.score - a.score || (b.netProfit || 0) - (a.netProfit || 0)
+  );
+  const filtered = sorted.filter((e) => {
+    if (filter && filter !== 'ALL' && (e.inviteCode || 'DIRECT').toUpperCase() !== filter) {
+      return false;
+    }
+    if (gFilter && gFilter !== 'all' && (e.gameId || 'eyewear-entrepreneur').toLowerCase() !== gFilter) {
+      return false;
+    }
+    return true;
+  });
   const ranked = filtered.map((e, i) => ({ ...e, rank: i + 1 }));
   const totalPlayers = ranked.length;
   return {
     ok: true,
     entries: ranked,
     invites: db.invites,
+    games: Object.values(GAME_CATALOG),
     stats: {
       totalPlayers,
       highestScore: totalPlayers > 0 ? ranked[0].score : 0,
-      avgScore: totalPlayers > 0 ? Math.round(ranked.reduce((s, e) => s + e.score, 0) / totalPlayers) : 0,
+      avgScore:
+        totalPlayers > 0
+          ? Math.round(ranked.reduce((s, e) => s + e.score, 0) / totalPlayers)
+          : 0,
       activeLinks: db.invites.length
     }
   };
@@ -112,10 +175,14 @@ export async function submitPlayerScore(payload) {
   }
 
   const db = readLocalDb();
+  const meta = resolveGameMeta(payload.gameId);
   const entry = {
     id: `plr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     name: String(payload.name || '').trim(),
     phone: String(payload.phone || '').replace(/\D/g, '').slice(-10),
+    gameId: meta.id,
+    gameTitle: meta.shortTitle,
+    gameIcon: meta.icon,
     score: Math.max(0, Math.round(Number(payload.score) || 0)),
     accuracyPct: Math.round(Number(payload.accuracyPct) || 0),
     reputationPct: Math.round(Number(payload.reputationPct) || 0),
@@ -128,8 +195,11 @@ export async function submitPlayerScore(payload) {
   db.entries.push(entry);
   writeLocalDb(db);
 
-  const sorted = [...db.entries].sort((a, b) => b.score - a.score || (b.netProfit || 0) - (a.netProfit || 0));
-  const rank = sorted.findIndex((e) => e.id === entry.id) + 1;
+  const sameGame = db.entries.filter((e) => (e.gameId || 'eyewear-entrepreneur') === meta.id);
+  const sorted = [...sameGame].sort(
+    (a, b) => b.score - a.score || (b.netProfit || 0) - (a.netProfit || 0)
+  );
+  const rank = Math.max(1, sorted.findIndex((e) => e.id === entry.id) + 1);
   return {
     ok: true,
     entry: { ...entry, rank },
@@ -157,11 +227,11 @@ export async function fetchInvites() {
   return db.invites.map((inv) => ({ ...inv, playsCount: counts[inv.code] || 0 }));
 }
 
-export async function createInviteLink({ title, code }) {
+export async function createInviteLink({ title, code, gameId = 'eyewear-entrepreneur' }) {
   const apiRes = await tryJsonFetch('/api/invites', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, code })
+    body: JSON.stringify({ title, code, gameId })
   });
 
   if (apiRes) {
@@ -172,19 +242,46 @@ export async function createInviteLink({ title, code }) {
   }
 
   const db = readLocalDb();
+  const meta = resolveGameMeta(gameId);
   const cleanCode =
-    String(code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '') ||
+    String(code || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9-]/g, '') ||
     `SEED-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-  const existing = db.invites.find((i) => i.code === cleanCode);
-  if (existing) return existing;
+
   const invite = {
     code: cleanCode,
     title: String(title || 'Student Challenge Batch').trim().slice(0, 80),
+    gameId: meta.id,
+    gameTitle: meta.title,
+    gameShortTitle: meta.shortTitle,
+    gameIcon: meta.icon,
+    gamePath: meta.path,
     createdAt: new Date().toISOString()
   };
-  db.invites.unshift(invite);
+
+  const existingIdx = db.invites.findIndex((i) => i.code === cleanCode);
+  if (existingIdx >= 0) {
+    db.invites[existingIdx] = invite;
+  } else {
+    db.invites.unshift(invite);
+  }
   writeLocalDb(db);
   return invite;
+}
+
+export async function deleteInviteLink(code) {
+  const apiRes = await tryJsonFetch(`/api/invites?code=${encodeURIComponent(code)}`, {
+    method: 'DELETE'
+  });
+  const db = readLocalDb();
+  db.invites = db.invites.filter((i) => i.code !== code);
+  writeLocalDb(db);
+  if (apiRes && (!apiRes.res.ok || !apiRes.data.ok)) {
+    throw new Error(apiRes.data.error || 'Unable to delete invite link');
+  }
+  return { ok: true };
 }
 
 export async function deleteLeaderboardEntry(id) {

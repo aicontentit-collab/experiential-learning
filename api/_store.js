@@ -1,57 +1,219 @@
-// Serverless storage helper supporting Upstash Redis REST (when connected on Vercel) with global state fallback
-const GLOBAL_STORE = (globalThis.__EXP_LEARNING_DB__ ||= {
-  invites: [
-    {
-      code: 'SEED2026',
-      title: 'Seedstone Optics & Entrepreneurship Challenge',
-      createdAt: new Date().toISOString()
-    }
-  ],
+import { put, list, get, del } from '@vercel/blob';
+
+export const GAME_CATALOG = {
+  'eyewear-entrepreneur': {
+    id: 'eyewear-entrepreneur',
+    title: 'Optic Emporium — Eyewear Game',
+    shortTitle: 'Optic Emporium',
+    icon: '🎮',
+    path: '/games/eyewear-entrepreneur.html'
+  },
+  'eye-explorer': {
+    id: 'eye-explorer',
+    title: '3D Human Eye Explorer',
+    shortTitle: '3D Eye Explorer',
+    icon: '👁️',
+    path: '/sims/eye-explorer.html'
+  },
+  'unit-economics': {
+    id: 'unit-economics',
+    title: 'Unit Economics & Break-Even Lab',
+    shortTitle: 'Unit Economics Lab',
+    icon: '📊',
+    path: '/sims/unit-economics.html'
+  },
+  'all-portal': {
+    id: 'all-portal',
+    title: 'Full Portal (All Games & Labs)',
+    shortTitle: 'Full Portal',
+    icon: '🏠',
+    path: '/'
+  }
+};
+
+export function resolveGameMeta(gameId) {
+  const key = String(gameId || '').trim().toLowerCase();
+  return GAME_CATALOG[key] || GAME_CATALOG['eyewear-entrepreneur'];
+}
+
+export function normalizeInvite(inv) {
+  const meta = resolveGameMeta(inv?.gameId);
+  return {
+    code: String(inv?.code || 'SEED2026').trim().toUpperCase(),
+    title: String(inv?.title || 'Seedstone Optics & Entrepreneurship Challenge').trim(),
+    gameId: meta.id,
+    gameTitle: inv?.gameTitle || meta.title,
+    gameShortTitle: meta.shortTitle,
+    gameIcon: meta.icon,
+    gamePath: inv?.gamePath || meta.path,
+    createdAt: inv?.createdAt || '2026-01-01T00:00:00.000Z'
+  };
+}
+
+export function normalizeEntry(entry) {
+  const meta = resolveGameMeta(entry?.gameId);
+  return {
+    ...entry,
+    gameId: meta.id,
+    gameTitle: entry?.gameTitle || meta.shortTitle,
+    gameIcon: meta.icon,
+    inviteCode: String(entry?.inviteCode || 'DIRECT').trim().toUpperCase() || 'DIRECT'
+  };
+}
+
+const DEFAULT_SEED_INVITE = normalizeInvite({
+  code: 'SEED2026',
+  title: 'Seedstone Optics & Entrepreneurship Challenge',
+  gameId: 'eyewear-entrepreneur',
+  createdAt: '2026-01-01T00:00:00.000Z'
+});
+
+const GLOBAL_FALLBACK = (globalThis.__EXP_LEARNING_DB__ ||= {
+  invites: [DEFAULT_SEED_INVITE],
   entries: []
 });
 
-const KV_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-const DB_KEY = 'experiential_learning_leaderboard_v1';
+const ENTRIES_PREFIX = 'leaderboard/entries/';
+const INVITES_PREFIX = 'leaderboard/invites/';
 
-export async function loadCloudDb() {
-  if (KV_URL && KV_TOKEN) {
-    try {
-      const resp = await fetch(`${KV_URL}/get/${DB_KEY}`, {
-        headers: { Authorization: `Bearer ${KV_TOKEN}` }
-      });
-      const data = await resp.json();
-      if (data?.result) {
-        const parsed = typeof data.result === 'string' ? JSON.parse(data.result) : data.result;
-        return {
-          invites: Array.isArray(parsed.invites) && parsed.invites.length ? parsed.invites : GLOBAL_STORE.invites,
-          entries: Array.isArray(parsed.entries) ? parsed.entries : []
-        };
-      }
-    } catch (err) {
-      console.error('KV read error:', err);
-    }
-  }
-  return GLOBAL_STORE;
+function hasBlobStorage() {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 }
 
-export async function saveCloudDb(db) {
-  GLOBAL_STORE.invites = db.invites;
-  GLOBAL_STORE.entries = db.entries;
-  if (KV_URL && KV_TOKEN) {
-    try {
-      await fetch(`${KV_URL}/set/${DB_KEY}`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${KV_TOKEN}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(JSON.stringify(db))
-      });
-    } catch (err) {
-      console.error('KV write error:', err);
+async function listAllBlobs(prefix) {
+  const all = [];
+  let cursor;
+  do {
+    const page = await list({ prefix, cursor, limit: 1000 });
+    if (Array.isArray(page.blobs)) {
+      all.push(...page.blobs);
     }
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
+  return all;
+}
+
+async function readPrivateBlobJson(pathname, { useCache = true } = {}) {
+  try {
+    const res = await get(pathname, { access: 'private', useCache });
+    if (!res || res.statusCode !== 200 || !res.stream) return null;
+    return await new Response(res.stream).json();
+  } catch (err) {
+    console.error(`Failed reading blob ${pathname}:`, err);
+    return null;
   }
+}
+
+async function mapInBatches(items, batchSize, fn) {
+  const results = [];
+  for (let i = 0; i < items.length; i += batchSize) {
+    const slice = items.slice(i, i + batchSize);
+    const chunk = await Promise.all(slice.map(fn));
+    results.push(...chunk);
+  }
+  return results;
+}
+
+export async function listEntries() {
+  if (hasBlobStorage()) {
+    const blobs = await listAllBlobs(ENTRIES_PREFIX);
+    const rawItems = await mapInBatches(blobs, 25, (b) =>
+      readPrivateBlobJson(b.pathname, { useCache: true })
+    );
+    return rawItems.filter((item) => item && item.id).map(normalizeEntry);
+  }
+  return GLOBAL_FALLBACK.entries.map(normalizeEntry);
+}
+
+export async function saveEntry(rawEntry) {
+  const entry = normalizeEntry(rawEntry);
+  if (hasBlobStorage()) {
+    await put(`${ENTRIES_PREFIX}${entry.id}.json`, JSON.stringify(entry), {
+      access: 'private',
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: 'application/json'
+    });
+    return entry;
+  }
+  GLOBAL_FALLBACK.entries.push(entry);
+  return entry;
+}
+
+export async function deleteEntryById(id) {
+  if (hasBlobStorage()) {
+    if (id === 'ALL') {
+      const blobs = await listAllBlobs(ENTRIES_PREFIX);
+      if (blobs.length > 0) {
+        await del(blobs.map((b) => b.url));
+      }
+      return;
+    }
+    if (id) {
+      const cleanId = String(id).replace(/[^a-zA-Z0-9_-]/g, '');
+      const blobs = await listAllBlobs(`${ENTRIES_PREFIX}${cleanId}.json`);
+      if (blobs.length > 0) {
+        await del(blobs.map((b) => b.url));
+      }
+    }
+    return;
+  }
+
+  if (id === 'ALL') {
+    GLOBAL_FALLBACK.entries = [];
+  } else if (id) {
+    GLOBAL_FALLBACK.entries = GLOBAL_FALLBACK.entries.filter((e) => e.id !== id);
+  }
+}
+
+export async function listInvites() {
+  if (hasBlobStorage()) {
+    const blobs = await listAllBlobs(INVITES_PREFIX);
+    const rawInvites = await mapInBatches(blobs, 25, (b) =>
+      readPrivateBlobJson(b.pathname, { useCache: false })
+    );
+    const valid = rawInvites.filter((inv) => inv && inv.code).map(normalizeInvite);
+    if (!valid.some((i) => i.code === DEFAULT_SEED_INVITE.code)) {
+      valid.push(DEFAULT_SEED_INVITE);
+    }
+    valid.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    return valid;
+  }
+  return GLOBAL_FALLBACK.invites.map(normalizeInvite);
+}
+
+export async function saveInvite(rawInvite) {
+  const invite = normalizeInvite(rawInvite);
+  if (hasBlobStorage()) {
+    await put(`${INVITES_PREFIX}${invite.code}.json`, JSON.stringify(invite), {
+      access: 'private',
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: 'application/json'
+    });
+    return invite;
+  }
+  const idx = GLOBAL_FALLBACK.invites.findIndex((i) => i.code === invite.code);
+  if (idx >= 0) {
+    GLOBAL_FALLBACK.invites[idx] = invite;
+  } else {
+    GLOBAL_FALLBACK.invites.unshift(invite);
+  }
+  return invite;
+}
+
+export async function deleteInviteByCode(code) {
+  const cleanCode = String(code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  if (!cleanCode || cleanCode === DEFAULT_SEED_INVITE.code) return;
+
+  if (hasBlobStorage()) {
+    const blobs = await listAllBlobs(`${INVITES_PREFIX}${cleanCode}.json`);
+    if (blobs.length > 0) {
+      await del(blobs.map((b) => b.url));
+    }
+    return;
+  }
+  GLOBAL_FALLBACK.invites = GLOBAL_FALLBACK.invites.filter((i) => i.code !== cleanCode);
 }
 
 export function sanitizePhone(rawPhone) {

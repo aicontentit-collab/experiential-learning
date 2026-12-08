@@ -5,18 +5,24 @@ import './admin.css';
 
 import {
   createInviteLink,
+  deleteInviteLink,
   deleteLeaderboardEntry,
   fetchInvites,
-  fetchLeaderboard
+  fetchLeaderboard,
+  resolveGameMeta
 } from '../utils/LeaderboardClient.js';
 
 let allEntries = [];
 let allInvites = [];
+let activeGameFilter = 'ALL';
 let activeInviteFilter = 'ALL';
 let searchQuery = '';
 
-function buildGameInviteUrl(code) {
-  const base = `${window.location.origin}/games/eyewear-entrepreneur.html`;
+function buildGameInviteUrl(inv) {
+  const meta = resolveGameMeta(inv?.gameId);
+  const path = inv?.gamePath || meta.path;
+  const base = `${window.location.origin}${path}`;
+  const code = inv?.code;
   return code && code !== 'DIRECT' ? `${base}?invite=${encodeURIComponent(code)}` : base;
 }
 
@@ -25,7 +31,7 @@ function showCopyToast(msg) {
   el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(showCopyToast._t);
-  showCopyToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
+  showCopyToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
 }
 
 function formatTime(iso) {
@@ -51,32 +57,66 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function getFilteredEntries() {
+  const q = searchQuery.trim().toLowerCase();
+  return allEntries.filter((e) => {
+    const entryGame = (e.gameId || 'eyewear-entrepreneur').toLowerCase();
+    if (activeGameFilter !== 'ALL' && entryGame !== activeGameFilter.toLowerCase()) {
+      return false;
+    }
+    if (activeInviteFilter !== 'ALL' && (e.inviteCode || 'DIRECT').toUpperCase() !== activeInviteFilter) {
+      return false;
+    }
+    if (!q) return true;
+    const gameMeta = resolveGameMeta(entryGame);
+    return (
+      String(e.name || '').toLowerCase().includes(q) ||
+      String(e.phone || '').toLowerCase().includes(q) ||
+      String(e.inviteCode || '').toLowerCase().includes(q) ||
+      gameMeta.title.toLowerCase().includes(q)
+    );
+  });
+}
+
 function renderInvites() {
   const listEl = document.getElementById('invites-list');
   const selectEl = document.getElementById('sel-invite-filter');
 
-  // Update filter dropdown options
   const prevVal = selectEl.value || 'ALL';
   selectEl.innerHTML = [
     `<option value="ALL">All Invite Links</option>`,
     `<option value="DIRECT">Direct Portal Plays (DIRECT)</option>`,
-    ...allInvites.map(
-      (inv) => `<option value="${escapeHtml(inv.code)}">${escapeHtml(inv.title)} (${escapeHtml(inv.code)})</option>`
-    )
+    ...allInvites.map((inv) => {
+      const meta = resolveGameMeta(inv.gameId);
+      return `<option value="${escapeHtml(inv.code)}">${meta.icon} ${escapeHtml(inv.title)} (${escapeHtml(inv.code)})</option>`;
+    })
   ].join('');
   selectEl.value = [...selectEl.options].some((o) => o.value === prevVal) ? prevVal : 'ALL';
 
   listEl.innerHTML = allInvites
     .map((inv) => {
-      const linkUrl = buildGameInviteUrl(inv.code);
+      const meta = resolveGameMeta(inv.gameId);
+      const linkUrl = buildGameInviteUrl(inv);
       const waText = encodeURIComponent(
-        `Play "${inv.title}" on Optic Emporium & submit your score to the Leaderboard: ${linkUrl}`
+        `Play "${inv.title}" (${meta.title}) & submit your score to the Leaderboard: ${linkUrl}`
       );
+      const canDelete = inv.code !== 'SEED2026';
+
       return `
         <div class="invite-item">
           <div class="invite-item-top">
             <span class="invite-title">${escapeHtml(inv.title)}</span>
-            <span class="invite-code-tag">${escapeHtml(inv.code)}</span>
+            <div class="invite-top-tags">
+              <span class="invite-code-tag">${escapeHtml(inv.code)}</span>
+              ${
+                canDelete
+                  ? `<button type="button" class="del-invite-btn" data-del-invite="${escapeHtml(inv.code)}" title="Delete invite link">✕</button>`
+                  : ''
+              }
+            </div>
+          </div>
+          <div class="invite-game-row">
+            <span class="game-pill-badge ${escapeHtml(meta.id)}">${meta.icon} ${escapeHtml(meta.title)}</span>
           </div>
           <div class="invite-url-box">${escapeHtml(linkUrl)}</div>
           <div class="invite-actions">
@@ -103,29 +143,30 @@ function renderInvites() {
       }
     });
   });
+
+  listEl.querySelectorAll('[data-del-invite]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const code = btn.dataset.delInvite;
+      await deleteInviteLink(code);
+      if (activeInviteFilter === code) {
+        activeInviteFilter = 'ALL';
+      }
+      await refreshAll();
+      showCopyToast(`Removed invite link: ${code}`);
+    });
+  });
 }
 
 function renderTable() {
   const tbody = document.getElementById('lb-tbody');
-  const q = searchQuery.trim().toLowerCase();
-
-  const filtered = allEntries.filter((e) => {
-    if (activeInviteFilter !== 'ALL' && (e.inviteCode || 'DIRECT').toUpperCase() !== activeInviteFilter) {
-      return false;
-    }
-    if (!q) return true;
-    return (
-      String(e.name || '').toLowerCase().includes(q) ||
-      String(e.phone || '').toLowerCase().includes(q) ||
-      String(e.inviteCode || '').toLowerCase().includes(q)
-    );
-  });
+  const filtered = getFilteredEntries();
+  updateKpisFromEntries(filtered);
 
   if (filtered.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="9" class="empty-cell">
-          No player scores submitted yet for this view. Copy an invite link on the left, play the game, and submit your score!
+        <td colspan="10" class="empty-cell">
+          No player scores submitted yet for this view. Select a game on the left, copy an invite link, play, and submit your score!
         </td>
       </tr>
     `;
@@ -137,16 +178,27 @@ function renderTable() {
       const rank = idx + 1;
       const rankCls = rank === 1 ? 'r1' : rank === 2 ? 'r2' : rank === 3 ? 'r3' : '';
       const medal = rank === 1 ? '🥇 ' : rank === 2 ? '🥈 ' : rank === 3 ? '🥉 ' : '#';
-      const profitStr = `${(row.netProfit || 0) >= 0 ? '+' : '−'}₹${Math.abs(row.netProfit || 0)}`;
+      const gameMeta = resolveGameMeta(row.gameId);
+      const hasProfit = gameMeta.id !== 'eye-explorer';
+      const profitVal = Number(row.netProfit || 0);
+      const profitStr = hasProfit
+        ? `${profitVal >= 0 ? '+' : '−'}₹${Math.abs(profitVal).toLocaleString('en-IN')}`
+        : '—';
+      const profitColor = !hasProfit ? '#64748b' : profitVal >= 0 ? '#15803d' : '#b91c1c';
+      const accuracyDisplay =
+        gameMeta.id === 'eyewear-entrepreneur'
+          ? `${row.accuracyPct ?? 0}% · ⭐${row.reputationPct ?? 0}%`
+          : `${row.accuracyPct ?? 0}% mastery`;
 
       return `
         <tr>
           <td><span class="rank-badge ${rankCls}">${medal}${rank}</span></td>
           <td><strong>${escapeHtml(row.name)}</strong></td>
           <td class="phone-cell">${escapeHtml(row.phone)}</td>
+          <td><span class="game-pill-badge sm ${escapeHtml(gameMeta.id)}">${gameMeta.icon} ${escapeHtml(gameMeta.shortTitle)}</span></td>
           <td class="score-cell">${Number(row.score || 0).toLocaleString('en-IN')} pts</td>
-          <td>${row.accuracyPct ?? 0}% · ⭐${row.reputationPct ?? 0}%</td>
-          <td style="color:${(row.netProfit || 0) >= 0 ? '#15803d' : '#b91c1c'};">${profitStr}</td>
+          <td>${accuracyDisplay}</td>
+          <td style="color:${profitColor};">${profitStr}</td>
           <td><span class="invite-code-tag">${escapeHtml(row.inviteCode || 'DIRECT')}</span></td>
           <td>${formatTime(row.createdAt)}</td>
           <td><button type="button" class="del-row-btn" data-del-id="${escapeHtml(row.id)}" title="Remove entry">✕</button></td>
@@ -163,10 +215,17 @@ function renderTable() {
   });
 }
 
-function updateKpis(stats) {
-  document.getElementById('kpi-players').textContent = String(stats.totalPlayers || 0);
-  document.getElementById('kpi-top-score').textContent = `${Number(stats.highestScore || 0).toLocaleString('en-IN')} pts`;
-  document.getElementById('kpi-avg-score').textContent = `${Number(stats.avgScore || 0).toLocaleString('en-IN')} pts`;
+function updateKpisFromEntries(entriesSubset) {
+  const count = entriesSubset.length;
+  const highest = count > 0 ? Math.max(...entriesSubset.map((e) => Number(e.score) || 0)) : 0;
+  const avg =
+    count > 0
+      ? Math.round(entriesSubset.reduce((s, e) => s + (Number(e.score) || 0), 0) / count)
+      : 0;
+
+  document.getElementById('kpi-players').textContent = String(count);
+  document.getElementById('kpi-top-score').textContent = `${highest.toLocaleString('en-IN')} pts`;
+  document.getElementById('kpi-avg-score').textContent = `${avg.toLocaleString('en-IN')} pts`;
   document.getElementById('kpi-links').textContent = String(allInvites.length || 1);
 }
 
@@ -175,7 +234,6 @@ async function refreshAll() {
     const [lbData, invites] = await Promise.all([fetchLeaderboard(''), fetchInvites()]);
     allEntries = lbData.entries || [];
     allInvites = invites;
-    updateKpis(lbData.stats || {});
     renderInvites();
     renderTable();
   } catch (err) {
@@ -183,35 +241,56 @@ async function refreshAll() {
   }
 }
 
+const gameSelectEl = document.getElementById('sel-invite-game');
+const titleInputEl = document.getElementById('inp-invite-title');
+const PLACEHOLDERS_BY_GAME = {
+  'eyewear-entrepreneur': 'e.g. Grade 7 Section A — Optic Emporium Challenge',
+  'eye-explorer': 'e.g. Grade 7 Biology — 3D Human Eye Exploration',
+  'unit-economics': 'e.g. Entrepreneurship Club — Break-Even Lab',
+  'all-portal': 'e.g. Weekend STEM Camp — All Learning Modules'
+};
+
+gameSelectEl.addEventListener('change', () => {
+  titleInputEl.placeholder =
+    PLACEHOLDERS_BY_GAME[gameSelectEl.value] || PLACEHOLDERS_BY_GAME['eyewear-entrepreneur'];
+});
+
 document.getElementById('create-invite-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const titleInput = document.getElementById('inp-invite-title');
   const codeInput = document.getElementById('inp-invite-code');
   const btn = document.getElementById('btn-create-link');
 
-  const title = titleInput.value.trim();
+  const title = titleInputEl.value.trim();
+  const gameId = gameSelectEl.value || 'eyewear-entrepreneur';
   if (!title) return;
 
   btn.disabled = true;
   try {
     const created = await createInviteLink({
       title,
-      code: codeInput.value.trim()
+      code: codeInput.value.trim(),
+      gameId
     });
-    titleInput.value = '';
+    titleInputEl.value = '';
     codeInput.value = '';
     await refreshAll();
 
-    const newUrl = buildGameInviteUrl(created.code);
+    const newUrl = buildGameInviteUrl(created);
+    const meta = resolveGameMeta(created.gameId);
     try {
       await navigator.clipboard.writeText(newUrl);
-      showCopyToast(`✓ Created & copied link: ${created.code}`);
+      showCopyToast(`✓ Created & copied ${meta.shortTitle} link (${created.code})`);
     } catch {
-      showCopyToast(`✓ Created invite code: ${created.code}`);
+      showCopyToast(`✓ Created ${meta.shortTitle} code: ${created.code}`);
     }
   } finally {
     btn.disabled = false;
   }
+});
+
+document.getElementById('sel-game-filter').addEventListener('change', (e) => {
+  activeGameFilter = e.target.value;
+  renderTable();
 });
 
 document.getElementById('sel-invite-filter').addEventListener('change', (e) => {
@@ -227,19 +306,36 @@ document.getElementById('inp-search-player').addEventListener('input', (e) => {
 document.getElementById('btn-refresh-lb').addEventListener('click', refreshAll);
 
 document.getElementById('btn-export-csv').addEventListener('click', () => {
-  const headers = ['Rank', 'Name', 'Mobile', 'Score', 'AccuracyPct', 'ReputationPct', 'NetProfit', 'CustomersServed', 'InviteCode', 'SubmittedAt'];
-  const rows = allEntries.map((r, i) => [
-    i + 1,
-    `"${String(r.name || '').replace(/"/g, '""')}"`,
-    r.phone || '',
-    r.score || 0,
-    r.accuracyPct || 0,
-    r.reputationPct || 0,
-    r.netProfit || 0,
-    r.customersServed || 0,
-    r.inviteCode || 'DIRECT',
-    r.createdAt || ''
-  ]);
+  const filtered = getFilteredEntries();
+  const headers = [
+    'Rank',
+    'Name',
+    'Mobile',
+    'Game',
+    'Score',
+    'AccuracyPct',
+    'ReputationPct',
+    'NetProfit',
+    'CustomersServed',
+    'InviteCode',
+    'SubmittedAt'
+  ];
+  const rows = filtered.map((r, i) => {
+    const meta = resolveGameMeta(r.gameId);
+    return [
+      i + 1,
+      `"${String(r.name || '').replace(/"/g, '""')}"`,
+      r.phone || '',
+      `"${meta.shortTitle}"`,
+      r.score || 0,
+      r.accuracyPct || 0,
+      r.reputationPct || 0,
+      r.netProfit || 0,
+      r.customersServed || 0,
+      r.inviteCode || 'DIRECT',
+      r.createdAt || ''
+    ];
+  });
   const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');

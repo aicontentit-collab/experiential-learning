@@ -1,21 +1,43 @@
-import { loadCloudDb, saveCloudDb } from './_store.js';
+import { metric } from '@vercel/functions';
+import {
+  GAME_CATALOG,
+  deleteInviteByCode,
+  listEntries,
+  listInvites,
+  resolveGameMeta,
+  saveInvite
+} from './_store.js';
+
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store, max-age=0'
+};
 
 export async function GET() {
   try {
-    const db = await loadCloudDb();
+    const [invitesList, entriesList] = await Promise.all([listInvites(), listEntries()]);
     const counts = {};
-    db.entries.forEach((e) => {
+    entriesList.forEach((e) => {
       const c = e.inviteCode || 'DIRECT';
       counts[c] = (counts[c] || 0) + 1;
     });
-    const invites = db.invites.map((inv) => ({
+    const invites = invitesList.map((inv) => ({
       ...inv,
       playsCount: counts[inv.code] || 0
     }));
-    return Response.json({ ok: true, invites });
+    return Response.json(
+      {
+        ok: true,
+        invites,
+        games: Object.values(GAME_CATALOG)
+      },
+      { headers: NO_STORE_HEADERS }
+    );
   } catch (err) {
     console.error('GET /api/invites failed:', err);
-    return Response.json({ ok: false, error: 'Failed to load invites' }, { status: 500 });
+    return Response.json(
+      { ok: false, error: 'Failed to load invites' },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
   }
 }
 
@@ -23,6 +45,7 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const title = String(body.title || '').trim() || 'Student Challenge Batch';
+    const gameMeta = resolveGameMeta(body.gameId);
     const customCode = String(body.code || '')
       .trim()
       .toUpperCase()
@@ -31,23 +54,60 @@ export async function POST(request) {
       customCode ||
       `SEED-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
-    const db = await loadCloudDb();
-    const existing = db.invites.find((i) => i.code === code);
-    if (existing) {
-      return Response.json({ ok: true, invite: existing });
+    const existingList = await listInvites();
+    const existing = existingList.find((i) => i.code === code);
+    if (existing && !body.overwrite) {
+      // If user explicitly picked a different game or title for an existing custom code, update it;
+      // otherwise return existing if identical
+      if (existing.gameId === gameMeta.id && existing.title === title.slice(0, 80)) {
+        return Response.json({ ok: true, invite: existing }, { headers: NO_STORE_HEADERS });
+      }
     }
 
-    const invite = {
+    const invite = await saveInvite({
       code,
       title: title.slice(0, 80),
+      gameId: gameMeta.id,
+      gameTitle: gameMeta.title,
+      gameShortTitle: gameMeta.shortTitle,
+      gameIcon: gameMeta.icon,
+      gamePath: gameMeta.path,
       createdAt: new Date().toISOString()
-    };
-    db.invites.unshift(invite);
-    await saveCloudDb(db);
+    });
 
-    return Response.json({ ok: true, invite }, { status: 201 });
+    metric('leaderboard.invite_created', 1, {
+      outcome: 'success',
+      game: gameMeta.id
+    });
+
+    return Response.json({ ok: true, invite }, { status: 201, headers: NO_STORE_HEADERS });
   } catch (err) {
     console.error('POST /api/invites failed:', err);
-    return Response.json({ ok: false, error: 'Failed to create invite link' }, { status: 500 });
+    metric('leaderboard.invite_created', 1, { outcome: 'error' });
+    return Response.json(
+      { ok: false, error: 'Failed to create invite link' },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
+  }
+}
+
+export async function DELETE(request) {
+  try {
+    const url = new URL(request.url);
+    const code = url.searchParams.get('code');
+    if (!code) {
+      return Response.json(
+        { ok: false, error: 'Invite code required' },
+        { status: 400, headers: NO_STORE_HEADERS }
+      );
+    }
+    await deleteInviteByCode(code);
+    return Response.json({ ok: true }, { headers: NO_STORE_HEADERS });
+  } catch (err) {
+    console.error('DELETE /api/invites failed:', err);
+    return Response.json(
+      { ok: false, error: 'Failed to delete invite link' },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
   }
 }

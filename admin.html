@@ -21,7 +21,7 @@
           <div class="brand-wordmark">
             <span class="brand-top">Experiential Learning</span>
             <span class="brand-main">Admin &amp; Leaderboard</span>
-            <span class="brand-sub">Player Invite Links &amp; Live Game Scores</span>
+            <span class="brand-sub">Player Invite Links &amp; Permanent Cloud Scores</span>
           </div>
         </div>
 
@@ -58,11 +58,21 @@
           <div class="card-head">
             <div>
               <h2>🔗 Shareable Player Game Links</h2>
-              <p>Generate an invite link and send it to students/players. Their submitted Name, Mobile Number &amp; Score appear live on the leaderboard.</p>
+              <p>Choose which game or simulation to share, generate an invite link, and send it to students. Their submitted Name, Mobile Number &amp; Score persist permanently.</p>
             </div>
           </div>
 
           <form id="create-invite-form" class="invite-form">
+            <div class="field-group">
+              <label for="sel-invite-game">Select Game / Simulation *</label>
+              <select id="sel-invite-game" required>
+                <option value="eyewear-entrepreneur">🎮 Optic Emporium — Eyewear Entrepreneur Game</option>
+                <option value="eye-explorer">👁️ 3D Human Eye Explorer</option>
+                <option value="unit-economics">📊 Unit Economics &amp; Break-Even Lab</option>
+                <option value="all-portal">🏠 Full Portal (All Games &amp; Labs)</option>
+              </select>
+            </div>
+
             <div class="field-group">
               <label for="inp-invite-title">Batch / Campaign Name *</label>
               <input
@@ -72,6 +82,7 @@
                 required
               />
             </div>
+
             <div class="field-row-2">
               <div class="field-group">
                 <label for="inp-invite-code">Custom Code (Optional)</label>
@@ -98,7 +109,7 @@
           <div class="card-head lb-head">
             <div>
               <h2>🏆 Live Player Leaderboard</h2>
-              <p>Ranked by highest total game score (Optical Accuracy + Satisfaction + Profit + Streak).</p>
+              <p>Permanently saved scores ranked by points across your games and simulations.</p>
             </div>
             <div class="lb-head-btns">
               <button type="button" class="outline-pill-btn sm" id="btn-refresh-lb">↻ Refresh</button>
@@ -107,9 +118,17 @@
           </div>
 
           <div class="lb-filters">
+            <select id="sel-game-filter" aria-label="Filter by game or simulation">
+              <option value="ALL">All Games &amp; Labs</option>
+              <option value="eyewear-entrepreneur">🎮 Optic Emporium</option>
+              <option value="eye-explorer">👁️ 3D Eye Explorer</option>
+              <option value="unit-economics">📊 Unit Economics Lab</option>
+            </select>
+
             <select id="sel-invite-filter" aria-label="Filter by invite link">
               <option value="ALL">All Invite Links</option>
             </select>
+
             <input
               type="search"
               id="inp-search-player"
@@ -124,6 +143,7 @@
                   <th>Rank</th>
                   <th>Player Name</th>
                   <th>Mobile Number</th>
+                  <th>Game / Lab</th>
                   <th>Score</th>
                   <th>Accuracy</th>
                   <th>Profit</th>
@@ -134,7 +154,7 @@
               </thead>
               <tbody id="lb-tbody">
                 <tr>
-                  <td colspan="9" class="empty-cell">Loading leaderboard...</td>
+                  <td colspan="10" class="empty-cell">Loading leaderboard...</td>
                 </tr>
               </tbody>
             </table>

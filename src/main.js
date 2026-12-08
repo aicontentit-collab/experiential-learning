@@ -1002,6 +1002,7 @@ function openScoreSubmissionModal({ exitUrl = null, reason = 'manual' } = {}) {
       const result = await submitPlayerScore({
         name: rawName,
         phone: cleanDigits,
+        gameId: 'eyewear-entrepreneur',
         score: state.score,
         accuracyPct,
         reputationPct: state.satisfactionAvg,

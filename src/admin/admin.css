@@ -30,7 +30,7 @@ body {
 }
 
 .admin-page {
-  max-width: 1220px;
+  max-width: 1360px;
   margin: 0 auto;
   padding: 28px 24px 52px;
   display: flex;
@@ -188,8 +188,8 @@ body {
 /* 2-Column Admin Grid */
 .admin-grid {
   display: grid;
-  grid-template-columns: 390px 1fr;
-  gap: 20px;
+  grid-template-columns: 365px 1fr;
+  gap: 18px;
   align-items: start;
 }
 
@@ -256,6 +256,7 @@ body {
 }
 
 .field-group input,
+.field-group select,
 .lb-filters input,
 .lb-filters select {
   font-family: inherit;
@@ -271,6 +272,7 @@ body {
 }
 
 .field-group input:focus,
+.field-group select:focus,
 .lb-filters input:focus,
 .lb-filters select:focus {
   border-color: var(--navy);
@@ -319,6 +321,76 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+}
+
+.invite-top-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.del-invite-btn {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 1px 4px;
+  line-height: 1;
+}
+
+.del-invite-btn:hover {
+  color: var(--crimson);
+}
+
+.invite-game-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.game-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef3f9;
+  color: var(--navy);
+  border: 1px solid #cbd5e1;
+  white-space: nowrap;
+}
+
+.game-pill-badge.sm {
+  font-size: 11px;
+  padding: 2px 8px;
+}
+
+.game-pill-badge.eyewear-entrepreneur {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.game-pill-badge.eye-explorer {
+  background: #f0fdfa;
+  color: #0f766e;
+  border-color: #99f6e4;
+}
+
+.game-pill-badge.unit-economics {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+.game-pill-badge.all-portal {
+  background: #fef9c3;
+  color: #854d0e;
+  border-color: #fde047;
 }
 
 .invite-title {
@@ -389,7 +461,7 @@ body {
 /* Leaderboard Filters & Table */
 .lb-filters {
   display: grid;
-  grid-template-columns: 210px 1fr;
+  grid-template-columns: 185px 205px 1fr;
   gap: 10px;
 }
 
@@ -411,17 +483,18 @@ body {
 .lb-table th {
   background: var(--navy-soft);
   color: var(--navy);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 10px 12px;
+  padding: 10px 9px;
   text-align: left;
   border-bottom: 1.5px solid var(--border);
+  white-space: nowrap;
 }
 
 .lb-table td {
-  padding: 11px 12px;
+  padding: 10px 9px;
   border-bottom: 1px solid #f1ece2;
   font-weight: 700;
   color: var(--navy);
@@ -435,13 +508,15 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 32px;
+  gap: 2px;
+  min-width: 34px;
   padding: 3px 8px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 900;
   background: var(--navy-soft);
   color: var(--navy);
+  white-space: nowrap;
 }
 
 .rank-badge.r1 {
@@ -461,9 +536,10 @@ body {
 }
 
 .score-cell {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 900;
   color: var(--crimson);
+  white-space: nowrap;
 }
 
 .phone-cell {
