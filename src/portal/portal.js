@@ -1,3 +1,7 @@
+import '@fontsource/nunito/600.css';
+import '@fontsource/nunito/700.css';
+import '@fontsource/nunito/800.css';
+import '@fontsource/nunito/900.css';
 import './portal.css';
 import { getTransparentCharacterSprite } from '../utils/SpriteKeyer.js';
 
@@ -43,17 +47,17 @@ function eyeModelSVG() {
 function econLabSVG() {
   return `
     <svg class="light-thumb-svg" viewBox="0 0 360 190" aria-hidden="true">
-      <rect x="44" y="24" width="272" height="142" rx="14" fill="#ffffff" stroke="#dfd3be" stroke-width="2.5"/>
+      <rect x="44" y="24" width="272" height="142" rx="14" fill="#ffffff" stroke="#e5d9c5" stroke-width="2.5"/>
       <line x1="74" y1="138" x2="292" y2="138" stroke="#cbd5e1" stroke-width="2"/>
       <line x1="74" y1="48" x2="74" y2="138" stroke="#cbd5e1" stroke-width="2"/>
-      <!-- Cost & Revenue lines -->
-      <line x1="74" y1="112" x2="286" y2="62" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round"/>
-      <line x1="74" y1="138" x2="286" y2="44" stroke="#0f766e" stroke-width="3.5" stroke-linecap="round"/>
+      <!-- Cost & Revenue lines in Crimson & Deep Navy -->
+      <line x1="74" y1="112" x2="286" y2="62" stroke="#D60B1A" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="74" y1="138" x2="286" y2="44" stroke="#0B2D56" stroke-width="3.5" stroke-linecap="round"/>
       <!-- Break-even dot -->
-      <circle cx="152" cy="94" r="7" fill="#f59e0b" stroke="#78350f" stroke-width="2.2"/>
-      <rect x="196" y="102" width="18" height="36" rx="4" fill="#bae6fd"/>
-      <rect x="224" y="84" width="18" height="54" rx="4" fill="#5eead4"/>
-      <rect x="252" y="66" width="18" height="72" rx="4" fill="#0f766e"/>
+      <circle cx="152" cy="94" r="7" fill="#D60B1A" stroke="#ffffff" stroke-width="2.2"/>
+      <rect x="196" y="102" width="18" height="36" rx="4" fill="#dbe6f4"/>
+      <rect x="224" y="84" width="18" height="54" rx="4" fill="#5e7ca3"/>
+      <rect x="252" y="66" width="18" height="72" rx="4" fill="#0B2D56"/>
     </svg>
   `;
 }

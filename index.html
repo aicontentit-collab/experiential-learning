@@ -3,25 +3,65 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Optics &amp; Entrepreneurship — Interactive Games &amp; Simulations Portal</title>
+    <title>Experiential Learning — Optics &amp; Entrepreneurship Portal</title>
   </head>
   <body>
     <div class="portal-page">
+      <!-- Top Brand Bar -->
       <header class="portal-header">
         <div class="portal-brand">
-          <div class="brand-emblem" aria-hidden="true">◎</div>
-          <div>
-            <h1>Optics &amp; Entrepreneurship Portal</h1>
-            <p>Interactive Science, 3D Models &amp; Business Games • Grades 5–8</p>
+          <svg class="seedstone-mark" viewBox="0 0 56 64" aria-hidden="true">
+            <!-- Two crimson sprouting seed petals -->
+            <path d="M25 22 C13 22 7 15 7 6 C17 6 25 12 25 22 Z" fill="#D60B1A" />
+            <path d="M28 22 C28 10 37 3 49 3 C49 15 41 22 28 22 Z" fill="#D60B1A" />
+            <!-- Stacked navy stone foundation -->
+            <polygon points="7,26 49,26 49,33 7,31" fill="#0B2D56" />
+            <polygon points="7,33.5 49,35.5 49,42.5 7,44" fill="#0B2D56" />
+            <polygon points="7,46.5 49,45 49,51.5 7,53" fill="#0B2D56" />
+            <polygon points="7,55.5 49,54 49,61 7,61" fill="#0B2D56" />
+          </svg>
+          <div class="brand-wordmark">
+            <span class="brand-top">Experiential</span>
+            <span class="brand-main">Learning</span>
+            <span class="brand-sub">Optics, 3D Science &amp; Entrepreneurship</span>
           </div>
         </div>
 
-        <div class="portal-stats-row">
-          <span class="stat-pill">🎮 1 Final Business Game</span>
-          <span class="stat-pill">👁️ 1 3D Eye Model</span>
-          <span class="stat-pill">📊 1 Economics Lab</span>
+        <div class="header-right">
+          <div class="equation-motto" aria-label="Experience equals Knowledge">
+            <span>Experience =</span>
+            <span>Knowledge</span>
+          </div>
         </div>
       </header>
+
+      <!-- Editorial Hero Banner matching Seedstone theme & typography -->
+      <section class="hero-banner">
+        <div class="hero-copy">
+          <h1 class="hero-headline">
+            <span class="navy-line">Every Child</span>
+            <span class="crimson-line">Is a Seed.</span>
+          </h1>
+          <p class="hero-question">Hands-On Curiosity Helps Them Grow — Explore, Experiment &amp; Build.</p>
+
+          <div class="portal-stats-row">
+            <span class="stat-pill">🎮 1 Business Game</span>
+            <span class="stat-pill">👁️ 1 3D Human Eye Model</span>
+            <span class="stat-pill">📊 1 Economics Lab</span>
+          </div>
+        </div>
+
+        <!-- Subtle botanical sage arc accent -->
+        <svg class="hero-arc" viewBox="0 0 220 260" fill="none" aria-hidden="true">
+          <path
+            d="M210 10 C95 58 72 188 195 252"
+            stroke="#8FA888"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+          <circle cx="116" cy="132" r="5" fill="#D60B1A" opacity="0.18" />
+        </svg>
+      </section>
 
       <!-- Learning Session Pathway -->
       <section class="pathway-bar" aria-label="Recommended Learning Sequence">
@@ -35,9 +75,9 @@
 
       <!-- Category Filters -->
       <div class="filter-bar" id="filter-bar">
-        <button class="filter-tab active" data-cat="all">All Apps (3)</button>
+        <button class="filter-tab active" data-cat="all">All Modules (3)</button>
         <button class="filter-tab" data-cat="game">Business Games</button>
-        <button class="filter-tab" data-cat="sim3d">3D Model</button>
+        <button class="filter-tab" data-cat="sim3d">3D Eye Model</button>
         <button class="filter-tab" data-cat="maths">Maths &amp; Economics</button>
       </div>
 
