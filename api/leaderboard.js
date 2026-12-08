@@ -1,5 +1,9 @@
 import { metric } from '@vercel/functions';
 import {
+  isPlayerArenaHost,
+  verifyLockedSessionCookie
+} from './_sessionAuth.js';
+import {
   GAME_CATALOG,
   deleteEntryById,
   listEntries,
@@ -14,6 +18,14 @@ const NO_STORE_HEADERS = {
 };
 
 export async function GET(request) {
+  const host = request.headers.get('host') || '';
+  if (isPlayerArenaHost(host)) {
+    return Response.json(
+      { ok: false, error: 'Leaderboard admin view is disabled on player session domain.' },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
+
   try {
     const url = new URL(request.url);
     const inviteFilter = (url.searchParams.get('invite') || '').trim().toUpperCase();
@@ -76,6 +88,17 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const host = request.headers.get('host') || '';
+    const onPlayerHost = isPlayerArenaHost(host);
+    const verifiedSession = verifyLockedSessionCookie(request.headers.get('cookie'));
+
+    if (onPlayerHost && !verifiedSession) {
+      return Response.json(
+        { ok: false, error: 'Valid locked game session required to submit score.' },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+
     const body = await request.json();
     const name = String(body.name || '').trim().slice(0, 60);
     const phone = sanitizePhone(body.phone);
@@ -93,14 +116,23 @@ export async function POST(request) {
       );
     }
 
-    const inviteCode = String(body.inviteCode || 'DIRECT').trim().toUpperCase() || 'DIRECT';
-    let resolvedGame = resolveGameMeta(body.gameId);
+    // If submitting from a verified session cookie, bind strictly to that session's inviteCode & gameId
+    const referer = request.headers.get('referer') || '';
+    const fromLockedPath = onPlayerHost || referer.includes('/s/');
+    const effectiveInviteCode =
+      fromLockedPath && verifiedSession?.code
+        ? verifiedSession.code
+        : String(body.inviteCode || 'DIRECT').trim().toUpperCase() || 'DIRECT';
 
-    // If no explicit gameId was sent, infer from the invite link when possible
-    if (!body.gameId && inviteCode !== 'DIRECT') {
+    let resolvedGame =
+      fromLockedPath && verifiedSession?.gameId
+        ? resolveGameMeta(verifiedSession.gameId)
+        : resolveGameMeta(body.gameId);
+
+    if (!body.gameId && !verifiedSession?.gameId && effectiveInviteCode !== 'DIRECT') {
       const invites = await listInvites();
-      const matchedInvite = invites.find((i) => i.code === inviteCode);
-      if (matchedInvite?.gameId && matchedInvite.gameId !== 'all-portal') {
+      const matchedInvite = invites.find((i) => i.code === effectiveInviteCode);
+      if (matchedInvite?.gameId) {
         resolvedGame = resolveGameMeta(matchedInvite.gameId);
       }
     }
@@ -118,7 +150,7 @@ export async function POST(request) {
       netProfit: Math.round(Number(body.netProfit) || 0),
       customersServed: Math.max(0, Math.round(Number(body.customersServed) || 0)),
       level: Math.max(1, Math.round(Number(body.level) || 1)),
-      inviteCode,
+      inviteCode: effectiveInviteCode,
       createdAt: new Date().toISOString()
     });
 
@@ -128,7 +160,6 @@ export async function POST(request) {
     });
 
     const allEntries = await listEntries();
-    // Ensure the just-saved entry is included even under eventual list propagation
     if (!allEntries.some((e) => e.id === entry.id)) {
       allEntries.push(entry);
     }
@@ -138,7 +169,14 @@ export async function POST(request) {
       (a, b) => b.score - a.score || (b.netProfit || 0) - (a.netProfit || 0)
     );
     const rank = Math.max(1, sorted.findIndex((e) => e.id === entry.id) + 1);
-    const topEntries = sorted.slice(0, 10).map((e, idx) => ({ ...e, rank: idx + 1 }));
+
+    // Strip other players' phone numbers completely from player-facing response
+    const topEntries = sorted.slice(0, 10).map((e, idx) => ({
+      id: e.id,
+      name: e.name,
+      score: e.score,
+      rank: idx + 1
+    }));
 
     return Response.json(
       {
@@ -161,6 +199,14 @@ export async function POST(request) {
 }
 
 export async function DELETE(request) {
+  const host = request.headers.get('host') || '';
+  if (isPlayerArenaHost(host)) {
+    return Response.json(
+      { ok: false, error: 'Delete is disabled on player session domain.' },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
+
   try {
     const url = new URL(request.url);
     const id = url.searchParams.get('id');

@@ -3,7 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>3D Human Eye Model — Optics Learning Portal</title>
+    <title>3D Human Eye Explorer</title>
+    <script>
+      if (location.hostname === 'play-challenge-arena.vercel.app' || location.pathname.indexOf('/s/') === 0) {
+        document.documentElement.classList.add('locked-session');
+      }
+    </script>
+    <style>html.locked-session .portal-link-btn { display: none !important; }</style>
   </head>
   <body>
     <div class="sim-app">

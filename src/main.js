@@ -15,7 +15,13 @@ import {
 import { CustomerPOVOverlay } from './components/CustomerPOVOverlay.js';
 import { StoreStage } from './components/StoreStage.js';
 import { soundFX } from './utils/SoundFX.js';
-import { getActiveInviteCode, submitPlayerScore } from './utils/LeaderboardClient.js';
+import {
+  getActiveInviteCode,
+  isLockedPlayerSession,
+  submitPlayerScore
+} from './utils/LeaderboardClient.js';
+
+const LOCKED_SESSION = isLockedPlayerSession();
 
 const REWARDS = [
   { id: 'first_sale', icon: '🎉', title: 'Grand Opening', desc: 'Rang up your first happy eyewear sale' },
@@ -81,6 +87,15 @@ function armBrowserBackGuard() {
 }
 
 window.addEventListener('popstate', () => {
+  if (LOCKED_SESSION) {
+    try {
+      window.history.pushState({ opticGameGuard: true }, '');
+    } catch {
+      // ignore
+    }
+    openScoreSubmissionModal({ exitUrl: null, reason: 'manual' });
+    return;
+  }
   if (!state.scoreSubmitted && (state.salesHistory.length > 0 || state.score > 0)) {
     try {
       window.history.pushState({ opticGameGuard: true }, '');
@@ -961,7 +976,7 @@ function openScoreSubmissionModal({ exitUrl = null, reason = 'manual' } = {}) {
     <div class="submit-modal-secondary">
       <button type="button" class="text-link-btn" id="btn-keep-playing">← Keep Playing for Higher Score</button>
       ${
-        exitUrl && servedCount === 0
+        !LOCKED_SESSION && exitUrl && servedCount === 0
           ? `<a class="text-link-btn muted" href="${exitUrl}">Exit without playing</a>`
           : ''
       }
@@ -1073,13 +1088,29 @@ function renderRevealedScoreModal(result, { exitUrl = null } = {}) {
     }
 
     <div class="action-footer wrap-footer">
-      <a class="nav-btn" href="/admin.html" style="text-decoration:none;">🏆 View Full Leaderboard</a>
-      <div class="footer-right-btns">
-        <button type="button" class="nav-btn" id="btn-play-more">Continue Playing</button>
-        <a class="cta-btn" href="${exitUrl || '/'}" style="text-decoration:none;">🏠 Back to Home →</a>
-      </div>
+      ${
+        LOCKED_SESSION
+          ? `
+            <button type="button" class="nav-btn" id="btn-restart-session">🔄 Play New Round</button>
+            <div class="footer-right-btns">
+              <button type="button" class="cta-btn" id="btn-play-more">🎮 Continue Playing →</button>
+            </div>
+          `
+          : `
+            <a class="nav-btn" href="/admin.html" style="text-decoration:none;">🏆 View Full Leaderboard</a>
+            <div class="footer-right-btns">
+              <button type="button" class="nav-btn" id="btn-play-more">Continue Playing</button>
+              <a class="cta-btn" href="${exitUrl || '/'}" style="text-decoration:none;">🏠 Back to Home →</a>
+            </div>
+          `
+      }
     </div>
   `);
+
+  const restartBtn = document.getElementById('btn-restart-session');
+  if (restartBtn) {
+    restartBtn.addEventListener('click', () => window.location.reload());
+  }
 
   document.getElementById('btn-play-more').addEventListener('click', () => {
     closeModal();
@@ -1269,14 +1300,20 @@ function openEyeGuideModal() {
   document.getElementById('btn-guide-back').addEventListener('click', closeModal);
 }
 
-// Intercept Back / Portal navigation so players submit Name + Mobile & see their score before leaving!
-document.getElementById('btn-back-portal').addEventListener('click', (e) => {
-  if (!state.scoreSubmitted) {
-    e.preventDefault();
-    soundFX.tick(640);
-    openScoreSubmissionModal({ exitUrl: '/', reason: 'beforeBack' });
-  }
-});
+// In shared player sessions, completely remove portal Back navigation and arm history lock!
+const backPortalEl = document.getElementById('btn-back-portal');
+if (LOCKED_SESSION) {
+  if (backPortalEl) backPortalEl.remove();
+  armBrowserBackGuard();
+} else if (backPortalEl) {
+  backPortalEl.addEventListener('click', (e) => {
+    if (!state.scoreSubmitted) {
+      e.preventDefault();
+      soundFX.tick(640);
+      openScoreSubmissionModal({ exitUrl: '/', reason: 'beforeBack' });
+    }
+  });
+}
 
 document.getElementById('btn-submit-score').addEventListener('click', () => {
   soundFX.tick(680);

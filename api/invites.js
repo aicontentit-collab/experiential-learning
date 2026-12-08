@@ -1,6 +1,8 @@
 import { metric } from '@vercel/functions';
+import { isPlayerArenaHost } from './_sessionAuth.js';
 import {
   GAME_CATALOG,
+  createFreshInviteObject,
   deleteInviteByCode,
   listEntries,
   listInvites,
@@ -12,7 +14,21 @@ const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, max-age=0'
 };
 
-export async function GET() {
+function rejectIfPlayerHost(request) {
+  const host = request.headers.get('host') || '';
+  if (isPlayerArenaHost(host)) {
+    return Response.json(
+      { ok: false, error: 'Invite administration is disabled on player session domain.' },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
+  return null;
+}
+
+export async function GET(request) {
+  const blocked = rejectIfPlayerHost(request);
+  if (blocked) return blocked;
+
   try {
     const [invitesList, entriesList] = await Promise.all([listInvites(), listEntries()]);
     const counts = {};
@@ -42,6 +58,9 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const blocked = rejectIfPlayerHost(request);
+  if (blocked) return blocked;
+
   try {
     const body = await request.json();
     const title = String(body.title || '').trim() || 'Student Challenge Batch';
@@ -57,23 +76,21 @@ export async function POST(request) {
     const existingList = await listInvites();
     const existing = existingList.find((i) => i.code === code);
     if (existing && !body.overwrite) {
-      // If user explicitly picked a different game or title for an existing custom code, update it;
-      // otherwise return existing if identical
       if (existing.gameId === gameMeta.id && existing.title === title.slice(0, 80)) {
         return Response.json({ ok: true, invite: existing }, { headers: NO_STORE_HEADERS });
       }
     }
 
-    const invite = await saveInvite({
+    const fresh = createFreshInviteObject({
       code,
       title: title.slice(0, 80),
-      gameId: gameMeta.id,
-      gameTitle: gameMeta.title,
-      gameShortTitle: gameMeta.shortTitle,
-      gameIcon: gameMeta.icon,
-      gamePath: gameMeta.path,
-      createdAt: new Date().toISOString()
+      gameId: gameMeta.id
     });
+    if (existing?.sessionToken) {
+      fresh.sessionToken = existing.sessionToken;
+    }
+
+    const invite = await saveInvite(fresh);
 
     metric('leaderboard.invite_created', 1, {
       outcome: 'success',
@@ -92,6 +109,9 @@ export async function POST(request) {
 }
 
 export async function DELETE(request) {
+  const blocked = rejectIfPlayerHost(request);
+  if (blocked) return blocked;
+
   try {
     const url = new URL(request.url);
     const code = url.searchParams.get('code');

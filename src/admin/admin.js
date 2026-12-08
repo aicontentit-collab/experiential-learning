@@ -4,6 +4,7 @@ import '@fontsource/nunito/900.css';
 import './admin.css';
 
 import {
+  buildIsolatedSessionUrl,
   createInviteLink,
   deleteInviteLink,
   deleteLeaderboardEntry,
@@ -19,11 +20,7 @@ let activeInviteFilter = 'ALL';
 let searchQuery = '';
 
 function buildGameInviteUrl(inv) {
-  const meta = resolveGameMeta(inv?.gameId);
-  const path = inv?.gamePath || meta.path;
-  const base = `${window.location.origin}${path}`;
-  const code = inv?.code;
-  return code && code !== 'DIRECT' ? `${base}?invite=${encodeURIComponent(code)}` : base;
+  return buildIsolatedSessionUrl(inv);
 }
 
 function showCopyToast(msg) {
@@ -117,6 +114,7 @@ function renderInvites() {
           </div>
           <div class="invite-game-row">
             <span class="game-pill-badge ${escapeHtml(meta.id)}">${meta.icon} ${escapeHtml(meta.title)}</span>
+            <span class="game-pill-badge sm" style="background:#f0fdf4;color:#15803d;border-color:#bbf7d0;">🔒 Locked Link</span>
           </div>
           <div class="invite-url-box">${escapeHtml(linkUrl)}</div>
           <div class="invite-actions">
@@ -124,7 +122,7 @@ function renderInvites() {
             <div class="invite-btns">
               <button type="button" class="mini-action-btn primary" data-copy-url="${escapeHtml(linkUrl)}">📋 Copy Link</button>
               <a class="mini-action-btn" href="https://wa.me/?text=${waText}" target="_blank" rel="noopener">💬 Share</a>
-              <a class="mini-action-btn" href="${escapeHtml(linkUrl)}">▶️ Open</a>
+              <a class="mini-action-btn" href="${escapeHtml(linkUrl)}" target="_blank" rel="noopener">▶️ Open</a>
             </div>
           </div>
         </div>
@@ -246,8 +244,7 @@ const titleInputEl = document.getElementById('inp-invite-title');
 const PLACEHOLDERS_BY_GAME = {
   'eyewear-entrepreneur': 'e.g. Grade 7 Section A — Optic Emporium Challenge',
   'eye-explorer': 'e.g. Grade 7 Biology — 3D Human Eye Exploration',
-  'unit-economics': 'e.g. Entrepreneurship Club — Break-Even Lab',
-  'all-portal': 'e.g. Weekend STEM Camp — All Learning Modules'
+  'unit-economics': 'e.g. Entrepreneurship Club — Break-Even Lab'
 };
 
 gameSelectEl.addEventListener('change', () => {

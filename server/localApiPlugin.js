@@ -1,5 +1,12 @@
 import fs from 'fs';
 import path from 'path';
+import {
+  buildSessionSetCookies,
+  deterministicTokenForCode,
+  generateSessionToken,
+  renderRestrictedArenaHtml,
+  verifyLockedSessionCookie
+} from '../api/_sessionAuth.js';
 
 const DATA_DIR = path.resolve(process.cwd(), '.data');
 const DB_FILE = path.join(DATA_DIR, 'leaderboard.json');
@@ -25,13 +32,6 @@ const GAME_CATALOG = {
     shortTitle: 'Unit Economics Lab',
     icon: '📊',
     path: '/sims/unit-economics.html'
-  },
-  'all-portal': {
-    id: 'all-portal',
-    title: 'Full Portal (All Games & Labs)',
-    shortTitle: 'Full Portal',
-    icon: '🏠',
-    path: '/'
   }
 };
 
@@ -42,14 +42,22 @@ function resolveGameMeta(gameId) {
 
 function normalizeInvite(inv) {
   const meta = resolveGameMeta(inv?.gameId);
+  const code = String(inv?.code || 'SEED2026').trim().toUpperCase();
+  const rawToken = String(inv?.sessionToken || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+  const sessionToken = rawToken.length >= 8 ? rawToken : deterministicTokenForCode(code);
+
   return {
-    code: String(inv?.code || 'SEED2026').trim().toUpperCase(),
+    code,
+    sessionToken,
     title: String(inv?.title || 'Seedstone Optics & Entrepreneurship Challenge').trim(),
     gameId: meta.id,
     gameTitle: inv?.gameTitle || meta.title,
     gameShortTitle: meta.shortTitle,
     gameIcon: meta.icon,
-    gamePath: inv?.gamePath || meta.path,
+    gamePath: meta.path,
     createdAt: inv?.createdAt || '2026-01-01T00:00:00.000Z'
   };
 }
@@ -140,6 +148,38 @@ function attachApiMiddleware(middlewares) {
     const parsedUrl = new URL(req.url || '/', 'http://localhost');
     const pathname = parsedUrl.pathname;
 
+    // 1. Local dev support for isolated /s/<tokenOrCode> session routes
+    if (pathname.startsWith('/s/')) {
+      const rawSeg = pathname.slice(3).split('/')[0].trim();
+      const db = readDb();
+      const lower = rawSeg.toLowerCase();
+      const upper = rawSeg.toUpperCase();
+      const invite =
+        db.invites.find((i) => i.sessionToken === lower) ||
+        db.invites.find((i) => i.code === upper) ||
+        null;
+
+      if (!invite) {
+        res.statusCode = 404;
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store, max-age=0');
+        res.end(
+          renderRestrictedArenaHtml({
+            title: 'Invalid or Expired Session Link',
+            message:
+              'This game session link is invalid or no longer active. Please request a valid link from your organizer.'
+          })
+        );
+        return;
+      }
+
+      const cookies = buildSessionSetCookies(invite, { isSecure: false });
+      res.setHeader('Set-Cookie', cookies);
+      res.setHeader('Cache-Control', 'no-store, max-age=0');
+      req.url = invite.gamePath;
+      return next();
+    }
+
     if (!pathname.startsWith('/api/')) {
       return next();
     }
@@ -177,14 +217,18 @@ function attachApiMiddleware(middlewares) {
             customCode ||
             `SEED-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
+          const existingIdx = db.invites.findIndex((i) => i.code === code);
           const invite = normalizeInvite({
             code,
+            sessionToken:
+              existingIdx >= 0
+                ? db.invites[existingIdx].sessionToken
+                : generateSessionToken(),
             title: title.slice(0, 80),
             gameId: gameMeta.id,
             createdAt: new Date().toISOString()
           });
 
-          const existingIdx = db.invites.findIndex((i) => i.code === code);
           if (existingIdx >= 0) {
             db.invites[existingIdx] = invite;
           } else {
@@ -268,11 +312,23 @@ function attachApiMiddleware(middlewares) {
             });
           }
 
-          const inviteCode = String(body.inviteCode || 'DIRECT').trim().toUpperCase() || 'DIRECT';
-          let resolvedGame = resolveGameMeta(body.gameId);
-          if (!body.gameId && inviteCode !== 'DIRECT') {
+          const verifiedSession = verifyLockedSessionCookie(req.headers.cookie);
+          const referer = req.headers.referer || '';
+          const fromLockedPath = referer.includes('/s/');
+
+          const inviteCode =
+            fromLockedPath && verifiedSession?.code
+              ? verifiedSession.code
+              : String(body.inviteCode || 'DIRECT').trim().toUpperCase() || 'DIRECT';
+
+          let resolvedGame =
+            fromLockedPath && verifiedSession?.gameId
+              ? resolveGameMeta(verifiedSession.gameId)
+              : resolveGameMeta(body.gameId);
+
+          if (!body.gameId && !verifiedSession?.gameId && inviteCode !== 'DIRECT') {
             const matchedInvite = db.invites.find((i) => i.code === inviteCode);
-            if (matchedInvite?.gameId && matchedInvite.gameId !== 'all-portal') {
+            if (matchedInvite?.gameId) {
               resolvedGame = resolveGameMeta(matchedInvite.gameId);
             }
           }
@@ -302,7 +358,12 @@ function attachApiMiddleware(middlewares) {
             (a, b) => b.score - a.score || (b.netProfit || 0) - (a.netProfit || 0)
           );
           const rank = Math.max(1, sorted.findIndex((e) => e.id === entry.id) + 1);
-          const topEntries = sorted.slice(0, 10).map((e, idx) => ({ ...e, rank: idx + 1 }));
+          const topEntries = sorted.slice(0, 10).map((e, idx) => ({
+            id: e.id,
+            name: e.name,
+            score: e.score,
+            rank: idx + 1
+          }));
 
           return sendJson(res, 201, {
             ok: true,

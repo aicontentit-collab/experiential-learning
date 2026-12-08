@@ -1,4 +1,7 @@
-const LOCAL_DB_KEY = 'exp_learning_local_db_v2';
+const LOCAL_DB_KEY = 'exp_learning_local_db_v3';
+
+export const PLAYER_ARENA_HOST = 'play-challenge-arena.vercel.app';
+export const PLAYER_ARENA_ORIGIN = `https://${PLAYER_ARENA_HOST}`;
 
 export const GAME_CATALOG = {
   'eyewear-entrepreneur': {
@@ -21,13 +24,6 @@ export const GAME_CATALOG = {
     shortTitle: 'Unit Economics Lab',
     icon: '📊',
     path: '/sims/unit-economics.html'
-  },
-  'all-portal': {
-    id: 'all-portal',
-    title: 'Full Portal (All Games & Labs)',
-    shortTitle: 'Full Portal',
-    icon: '🏠',
-    path: '/'
   }
 };
 
@@ -36,9 +32,44 @@ export function resolveGameMeta(gameId) {
   return GAME_CATALOG[key] || GAME_CATALOG['eyewear-entrepreneur'];
 }
 
+function readClientLockCookie() {
+  try {
+    const rawCookie = document.cookie || '';
+    const match = rawCookie
+      .split(';')
+      .map((c) => c.trim())
+      .find((c) => c.startsWith('exp_locked_client='));
+    if (!match) return null;
+    const decoded = decodeURIComponent(match.slice('exp_locked_client='.length));
+    const [code, gameId, sessionToken] = decoded.split('|');
+    if (!code) return null;
+    return { code, gameId, sessionToken };
+  } catch {
+    return null;
+  }
+}
+
+export function isLockedPlayerSession() {
+  const host = window.location.hostname.toLowerCase();
+  if (host === PLAYER_ARENA_HOST) return true;
+  if (window.location.pathname.startsWith('/s/')) return true;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('locked') === '1') return true;
+  return Boolean(readClientLockCookie());
+}
+
+export function buildIsolatedSessionUrl(invite) {
+  const tokenOrCode = invite?.sessionToken || invite?.code || 'SEED2026';
+  const host = window.location.hostname.toLowerCase();
+  const isLocal = host === 'localhost' || host === '127.0.0.1';
+  const origin = isLocal ? window.location.origin : PLAYER_ARENA_ORIGIN;
+  return `${origin}/s/${encodeURIComponent(tokenOrCode)}`;
+}
+
 const DEFAULT_INVITES = [
   {
     code: 'SEED2026',
+    sessionToken: 'seed2026play',
     title: 'Seedstone Optics & Entrepreneurship Challenge',
     gameId: 'eyewear-entrepreneur',
     gameTitle: GAME_CATALOG['eyewear-entrepreneur'].title,
@@ -92,21 +123,23 @@ async function tryJsonFetch(url, options) {
 }
 
 export function getActiveInviteCode() {
+  const lockInfo = readClientLockCookie();
+  if (lockInfo?.code) {
+    return lockInfo.code.trim().toUpperCase();
+  }
+
   const params = new URLSearchParams(window.location.search);
   const code = (params.get('invite') || params.get('session') || '').trim().toUpperCase();
   if (code) {
-    try {
-      sessionStorage.setItem('active_invite_code', code);
-    } catch {
-      // ignore
-    }
     return code;
   }
-  try {
-    return sessionStorage.getItem('active_invite_code') || '';
-  } catch {
-    return '';
+
+  if (window.location.pathname.startsWith('/s/')) {
+    const seg = window.location.pathname.slice(3).split('/')[0].trim();
+    if (seg) return seg.toUpperCase();
   }
+
+  return '';
 }
 
 export async function fetchLeaderboard(inviteCode = '', gameId = '') {
@@ -133,7 +166,11 @@ export async function fetchLeaderboard(inviteCode = '', gameId = '') {
     if (filter && filter !== 'ALL' && (e.inviteCode || 'DIRECT').toUpperCase() !== filter) {
       return false;
     }
-    if (gFilter && gFilter !== 'all' && (e.gameId || 'eyewear-entrepreneur').toLowerCase() !== gFilter) {
+    if (
+      gFilter &&
+      gFilter !== 'all' &&
+      (e.gameId || 'eyewear-entrepreneur').toLowerCase() !== gFilter
+    ) {
       return false;
     }
     return true;
@@ -205,7 +242,12 @@ export async function submitPlayerScore(payload) {
     entry: { ...entry, rank },
     rank,
     totalPlayers: sorted.length,
-    topEntries: sorted.slice(0, 10).map((e, i) => ({ ...e, rank: i + 1 }))
+    topEntries: sorted.slice(0, 10).map((e, i) => ({
+      id: e.id,
+      name: e.name,
+      score: e.score,
+      rank: i + 1
+    }))
   };
 }
 
@@ -250,8 +292,13 @@ export async function createInviteLink({ title, code, gameId = 'eyewear-entrepre
       .replace(/[^A-Z0-9-]/g, '') ||
     `SEED-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
+  const randomToken = `${Math.random().toString(36).slice(2, 8)}${Math.random()
+    .toString(36)
+    .slice(2, 8)}`;
+
   const invite = {
     code: cleanCode,
+    sessionToken: randomToken,
     title: String(title || 'Student Challenge Batch').trim().slice(0, 80),
     gameId: meta.id,
     gameTitle: meta.title,
@@ -263,6 +310,7 @@ export async function createInviteLink({ title, code, gameId = 'eyewear-entrepre
 
   const existingIdx = db.invites.findIndex((i) => i.code === cleanCode);
   if (existingIdx >= 0) {
+    invite.sessionToken = db.invites[existingIdx].sessionToken || randomToken;
     db.invites[existingIdx] = invite;
   } else {
     db.invites.unshift(invite);

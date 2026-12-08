@@ -1,4 +1,5 @@
 import { put, list, get, del } from '@vercel/blob';
+import { deterministicTokenForCode, generateSessionToken } from './_sessionAuth.js';
 
 export const GAME_CATALOG = {
   'eyewear-entrepreneur': {
@@ -21,13 +22,6 @@ export const GAME_CATALOG = {
     shortTitle: 'Unit Economics Lab',
     icon: '📊',
     path: '/sims/unit-economics.html'
-  },
-  'all-portal': {
-    id: 'all-portal',
-    title: 'Full Portal (All Games & Labs)',
-    shortTitle: 'Full Portal',
-    icon: '🏠',
-    path: '/'
   }
 };
 
@@ -38,16 +32,34 @@ export function resolveGameMeta(gameId) {
 
 export function normalizeInvite(inv) {
   const meta = resolveGameMeta(inv?.gameId);
+  const code = String(inv?.code || 'SEED2026').trim().toUpperCase();
+  const rawToken = String(inv?.sessionToken || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+  const sessionToken = rawToken.length >= 8 ? rawToken : deterministicTokenForCode(code);
+
   return {
-    code: String(inv?.code || 'SEED2026').trim().toUpperCase(),
+    code,
+    sessionToken,
     title: String(inv?.title || 'Seedstone Optics & Entrepreneurship Challenge').trim(),
     gameId: meta.id,
-    gameTitle: inv?.gameTitle || meta.title,
+    gameTitle: meta.title,
     gameShortTitle: meta.shortTitle,
     gameIcon: meta.icon,
-    gamePath: inv?.gamePath || meta.path,
+    gamePath: meta.path,
     createdAt: inv?.createdAt || '2026-01-01T00:00:00.000Z'
   };
+}
+
+export function createFreshInviteObject({ code, title, gameId }) {
+  return normalizeInvite({
+    code,
+    sessionToken: generateSessionToken(),
+    title,
+    gameId,
+    createdAt: new Date().toISOString()
+  });
 }
 
 export function normalizeEntry(entry) {
@@ -180,6 +192,19 @@ export async function listInvites() {
     return valid;
   }
   return GLOBAL_FALLBACK.invites.map(normalizeInvite);
+}
+
+export async function findInviteByTokenOrCode(tokenOrCode) {
+  const clean = String(tokenOrCode || '').trim();
+  if (!clean) return null;
+  const lower = clean.toLowerCase();
+  const upper = clean.toUpperCase();
+  const invites = await listInvites();
+  return (
+    invites.find((inv) => inv.sessionToken === lower) ||
+    invites.find((inv) => inv.code === upper) ||
+    null
+  );
 }
 
 export async function saveInvite(rawInvite) {

@@ -1,5 +1,6 @@
 import {
   getActiveInviteCode,
+  isLockedPlayerSession,
   resolveGameMeta,
   submitPlayerScore
 } from './LeaderboardClient.js';
@@ -214,6 +215,7 @@ function injectSimScoreStyles() {
       flex-wrap: wrap;
     }
     .sim-btn-outline {
+      font-family: inherit;
       text-decoration: none;
       padding: 9px 14px;
       border-radius: 10px;
@@ -225,6 +227,7 @@ function injectSimScoreStyles() {
       cursor: pointer;
     }
     .sim-btn-primary {
+      font-family: inherit;
       text-decoration: none;
       padding: 9px 15px;
       border-radius: 10px;
@@ -251,6 +254,7 @@ export function attachSimScoreWidget({ gameId }) {
   injectSimScoreStyles();
   const gameMeta = resolveGameMeta(gameId);
   const inviteCode = getActiveInviteCode();
+  const lockedSession = isLockedPlayerSession();
 
   const state = {
     score: 0,
@@ -261,6 +265,22 @@ export function attachSimScoreWidget({ gameId }) {
     savedPhone: '',
     lastResult: null
   };
+
+  if (lockedSession) {
+    try {
+      window.history.pushState({ simSessionLock: true }, '');
+      window.addEventListener('popstate', () => {
+        try {
+          window.history.pushState({ simSessionLock: true }, '');
+        } catch {
+          // ignore
+        }
+        openPopup({ exitUrl: null });
+      });
+    } catch {
+      // ignore
+    }
+  }
 
   const backBtn = document.querySelector('.portal-link-btn');
   const scoreValEl = document.createElement('strong');
@@ -289,12 +309,17 @@ export function attachSimScoreWidget({ gameId }) {
       group.append(pill, submitBtn, backBtn);
     }
 
-    backBtn.addEventListener('click', (e) => {
-      if (!state.submitted && (state.score > 0 || inviteCode)) {
-        e.preventDefault();
-        openPopup({ exitUrl: backBtn.getAttribute('href') || '/' });
-      }
-    });
+    if (lockedSession) {
+      // Completely remove portal exit button in shared player sessions
+      backBtn.remove();
+    } else {
+      backBtn.addEventListener('click', (e) => {
+        if (!state.submitted && state.score > 0) {
+          e.preventDefault();
+          openPopup({ exitUrl: backBtn.getAttribute('href') || '/' });
+        }
+      });
+    }
   }
 
   const backdrop = document.createElement('div');
@@ -308,6 +333,8 @@ export function attachSimScoreWidget({ gameId }) {
 
   function renderResult(result, { exitUrl }) {
     const entry = result.entry;
+    const safeExitUrl = lockedSession ? null : exitUrl;
+
     backdrop.innerHTML = `
       <div class="sim-score-modal" role="dialog" aria-modal="true">
         <div class="sim-score-head">
@@ -322,22 +349,36 @@ export function attachSimScoreWidget({ gameId }) {
           <span class="sim-reveal-rank">${gameMeta.icon} ${escapeHtml(gameMeta.shortTitle)} Rank #${result.rank} of ${result.totalPlayers}</span>
         </div>
         <div class="sim-footer-actions">
-          <a class="sim-btn-outline" href="/admin.html">🏆 Full Leaderboard</a>
-          <div style="display:flex;gap:8px;">
-            <button type="button" class="sim-btn-outline" id="sim-continue-btn">Continue</button>
-            <a class="sim-btn-primary" href="${exitUrl || '/'}">🏠 Home Portal →</a>
-          </div>
+          ${
+            lockedSession
+              ? `
+                <button type="button" class="sim-btn-outline" id="sim-restart-btn">🔄 Play Again</button>
+                <button type="button" class="sim-btn-primary" id="sim-continue-btn">🎮 Continue Exploring →</button>
+              `
+              : `
+                <a class="sim-btn-outline" href="/admin.html">🏆 Full Leaderboard</a>
+                <div style="display:flex;gap:8px;">
+                  <button type="button" class="sim-btn-outline" id="sim-continue-btn">Continue</button>
+                  <a class="sim-btn-primary" href="${safeExitUrl || '/'}">🏠 Home Portal →</a>
+                </div>
+              `
+          }
         </div>
       </div>
     `;
     backdrop.classList.remove('hidden');
     document.getElementById('sim-close-res').addEventListener('click', closePopup);
     document.getElementById('sim-continue-btn').addEventListener('click', closePopup);
+    const restartBtn = document.getElementById('sim-restart-btn');
+    if (restartBtn) {
+      restartBtn.addEventListener('click', () => window.location.reload());
+    }
   }
 
   function openPopup({ exitUrl = null } = {}) {
+    const safeExitUrl = lockedSession ? null : exitUrl;
     if (state.submitted && state.lastResult) {
-      renderResult(state.lastResult, { exitUrl });
+      renderResult(state.lastResult, { exitUrl: safeExitUrl });
       return;
     }
 
@@ -350,7 +391,7 @@ export function attachSimScoreWidget({ gameId }) {
         <div class="sim-score-banner">
           ${
             inviteCode
-              ? `Challenge Link: <strong>${escapeHtml(inviteCode)}</strong> — `
+              ? `Session Code: <strong>${escapeHtml(inviteCode)}</strong> — `
               : ''
           }Enter your Name &amp; 10-digit Mobile Number to reveal your <strong>${escapeHtml(gameMeta.shortTitle)}</strong> score and save it permanently on the Leaderboard.
         </div>
@@ -368,7 +409,7 @@ export function attachSimScoreWidget({ gameId }) {
         </form>
         <div class="sim-score-links">
           <button type="button" class="sim-text-btn" id="sim-keep-exploring">← Keep Exploring</button>
-          ${exitUrl ? `<a class="sim-text-btn" href="${exitUrl}">Exit without submitting</a>` : ''}
+          ${safeExitUrl ? `<a class="sim-text-btn" href="${safeExitUrl}">Exit without submitting</a>` : ''}
         </div>
       </div>
     `;
@@ -422,7 +463,7 @@ export function attachSimScoreWidget({ gameId }) {
         state.savedPhone = cleanDigits;
         state.submitted = true;
         state.lastResult = res;
-        renderResult(res, { exitUrl });
+        renderResult(res, { exitUrl: safeExitUrl });
       } catch (err) {
         errEl.textContent = err.message || 'Could not save score. Please try again.';
         errEl.classList.remove('hidden');
