@@ -3,7 +3,25 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import './sim-shared.css';
 import { createStudioEnvironment } from '../three/StudioEnvironment.js';
 import { EyeAnatomy3D } from '../three/EyeAnatomy3D.js';
-import { attachSimScoreWidget } from '../utils/SimScoreWidget.js';
+import { isLockedPlayerSession } from '../utils/LeaderboardClient.js';
+
+// No scoring on 3D Human Eye Explorer; preserve session lock when shared via isolated player link
+if (isLockedPlayerSession()) {
+  const backBtn = document.querySelector('.portal-link-btn');
+  if (backBtn) backBtn.remove();
+  try {
+    window.history.pushState({ eyeLock: true }, '');
+    window.addEventListener('popstate', () => {
+      try {
+        window.history.pushState({ eyeLock: true }, '');
+      } catch {
+        // ignore
+      }
+    });
+  } catch {
+    // ignore
+  }
+}
 
 const CONDITIONS = {
   normal: {
@@ -11,21 +29,30 @@ const CONDITIONS = {
     irisColor: '#2f5d7c',
     irisAccent: '#63b3ed',
     noteTitle: 'Normal Vision (Emmetropia · 24.0 mm)',
-    noteBody: 'Incoming light rays refract through the Cornea and Crystalline Lens to converge precisely on the Retina Fovea.'
+    noteBody:
+      'Incoming parallel light rays refract through the Cornea and Crystalline Lens to converge precisely on the Retina Fovea.'
   },
   myopia: {
     axialLengthMm: 25.6,
     irisColor: '#3d2817',
     irisAccent: '#8a5a2b',
+    lensSign: -1,
+    lensName: 'Concave (−) Diverging Lens',
+    exactMag: 2.0,
     noteTitle: 'Myopia — Elongated Eye (25.6 mm)',
-    noteBody: 'Longer axial length causes light rays to converge in front of the retina, blurring distant objects.'
+    noteBody:
+      'Longer eyeball causes distant light rays to converge too early in front of the retina, blurring distant objects.'
   },
   hyperopia: {
     axialLengthMm: 22.4,
     irisColor: '#2c5e4f',
     irisAccent: '#52b788',
+    lensSign: 1,
+    lensName: 'Convex (+) Converging Lens',
+    exactMag: 2.0,
     noteTitle: 'Hypermetropia — Short Eye (22.4 mm)',
-    noteBody: 'Shorter axial length leaves the focal convergence behind the retina unless the lens accommodates extra power.'
+    noteBody:
+      'Shorter eyeball leaves the focal convergence point behind the retina, blurring close-up reading.'
   }
 };
 
@@ -59,13 +86,18 @@ const STAGES = {
   },
   animate: {
     title: 'Step 4 · Light Refraction & Focus',
-    body: 'Watch photons travel through the Cornea, dynamic Pupil, and flexing Crystalline Lens onto the Retina. Compare Normal, Myopia & Hypermetropia.',
+    body: 'Watch photons travel through the Cornea, Pupil, and Crystalline Lens onto the Retina. Select Myopia or Hypermetropia to explore corrective lenses!',
     nextLabel: '↻ Restart Flow (Explore Eye)',
     nextStage: 'explore',
     cameraPos: new THREE.Vector3(-0.18, 0.28, 3.92),
     target: new THREE.Vector3(-0.15, 0.0, 0.0),
     showCond: true
   }
+};
+
+const LENS_EXPLORE_CAM = {
+  cameraPos: new THREE.Vector3(0.06, 0.28, 4.62),
+  target: new THREE.Vector3(0.06, -0.06, 0.0)
 };
 
 const canvas = document.getElementById('sim-canvas');
@@ -88,7 +120,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.minDistance = 1.9;
-controls.maxDistance = 6.2;
+controls.maxDistance = 6.5;
 controls.target.copy(STAGES.explore.target);
 
 const eye3D = new EyeAnatomy3D();
@@ -99,6 +131,9 @@ scene.add(eye3D.group);
 
 let currentStage = 'explore';
 let currentCond = 'normal';
+let lensExploreOpen = false;
+let correctivePowerMag = 0; // 0..3.0 D magnitude
+
 let labelsVisible = false;
 let userTouchedLabels = false;
 let camLerpActive = false;
@@ -111,27 +146,31 @@ const btnLabels = document.getElementById('btn-labels');
 const btnNextStage = document.getElementById('btn-next-stage');
 const labelsSvg = document.getElementById('labels-svg');
 const labelsLayer = document.getElementById('labels-layer');
+const floatingLensTag = document.getElementById('floating-lens-tag');
 
-const scoreWidget = attachSimScoreWidget({ gameId: 'eye-explorer' });
-const visitedStages = new Set(['explore']);
-const inspectedParts = new Set();
-const testedConds = new Set(['normal']);
-let usedLabelsBonus = false;
-
-function recomputeEyeScore() {
-  const stagePts = visitedStages.size * 150; // up to 600
-  const labelPts = usedLabelsBonus ? 100 : 0; // up to 100
-  const partPts = Math.min(4, inspectedParts.size) * 50; // up to 200
-  const condPts = Math.min(2, Math.max(0, testedConds.size - 1)) * 50; // up to 100
-  const total = Math.min(1000, stagePts + labelPts + partPts + condPts);
-  scoreWidget.updateMetrics({
-    score: total,
-    accuracyPct: Math.round(total / 10),
-    netProfit: 0
-  });
-}
+const btnExploreLens = document.getElementById('btn-explore-lens');
+const lensExplorerCard = document.getElementById('lens-explorer-card');
+const lensTypeBadge = document.getElementById('lens-type-badge');
+const lensPowerReadout = document.getElementById('lens-power-readout');
+const lensPresetRow = document.getElementById('lens-preset-row');
+const inpCorrPower = document.getElementById('inp-corr-power');
+const sliderMaxLbl = document.getElementById('slider-max-lbl');
+const lensRayStatus = document.getElementById('lens-ray-status');
 
 let labelNodes = [];
+
+function getSignedCorrectivePower() {
+  if (currentStage !== 'animate' || !lensExploreOpen || currentCond === 'normal') {
+    return 0;
+  }
+  const sign = CONDITIONS[currentCond]?.lensSign || 0;
+  return sign * correctivePowerMag;
+}
+
+function formatDiopter(val) {
+  if (Math.abs(val) < 0.05) return '0.0 D (No Lens)';
+  return `${val > 0 ? '+' : '−'}${Math.abs(val).toFixed(1)} D`;
+}
 
 function setInspector(title, body) {
   inspectorBox.innerHTML = `<strong>${title}</strong><p>${body}</p>`;
@@ -140,6 +179,142 @@ function setInspector(title, body) {
 function updateLabelsButton() {
   btnLabels.textContent = labelsVisible ? '🏷️ Labels: ON' : '🏷️ Labels: OFF';
   btnLabels.classList.toggle('active', labelsVisible);
+}
+
+function describeRayConvergence(condKey, mag) {
+  if (condKey === 'myopia') {
+    if (mag < 0.05) {
+      return {
+        tone: 'warn',
+        text: 'No Lens (0.0 D): Parallel rays converge in front of the retina and cross, creating a blurred spread on the retina.'
+      };
+    }
+    if (Math.abs(mag - 2.0) < 0.08) {
+      return {
+        tone: 'good',
+        text: '✓ Exact Rx (−2.0 D): Concave lens diverges incoming rays at the exact angle so Cornea + Lens converge them cleanly onto the Retina Fovea!'
+      };
+    }
+    if (mag < 2.0) {
+      return {
+        tone: 'warn',
+        text: `Under-corrected (−${mag.toFixed(1)} D): Concave lens diverges rays slightly, moving convergence closer—but rays still meet in front of the retina.`
+      };
+    }
+    return {
+      tone: 'warn',
+      text: `Over-corrected (−${mag.toFixed(1)} D): Stronger concave power diverges rays too much, pushing convergence behind the retina.`
+    };
+  }
+
+  // Hypermetropia
+  if (mag < 0.05) {
+    return {
+      tone: 'warn',
+      text: 'No Lens (0.0 D): Near light rays lack converging power, so their focal point falls behind the retina.'
+    };
+  }
+  if (Math.abs(mag - 2.0) < 0.08) {
+    return {
+      tone: 'good',
+      text: '✓ Exact Rx (+2.0 D): Convex lens pre-converges rays inward before the Cornea so all rays meet sharply on the Retina Fovea!'
+    };
+  }
+  if (mag < 2.0) {
+    return {
+      tone: 'warn',
+      text: `Under-corrected (+${mag.toFixed(1)} D): Convex lens bends rays inward partway, pulling focus closer—but still behind the retina.`
+    };
+  }
+  return {
+    tone: 'warn',
+    text: `Over-corrected (+${mag.toFixed(1)} D): Excess convex power bends rays too early, pulling convergence in front of the retina.`
+  };
+}
+
+function renderLensExplorerUI() {
+  if (currentStage !== 'animate' || currentCond === 'normal') {
+    btnExploreLens.classList.add('hidden');
+    lensExplorerCard.classList.add('hidden');
+    return;
+  }
+
+  const cond = CONDITIONS[currentCond];
+  const signChar = cond.lensSign < 0 ? '−' : '+';
+
+  if (!lensExploreOpen) {
+    btnExploreLens.classList.remove('hidden');
+    lensExplorerCard.classList.add('hidden');
+    return;
+  }
+
+  btnExploreLens.classList.add('hidden');
+  lensExplorerCard.classList.remove('hidden');
+
+  lensTypeBadge.textContent = cond.lensName;
+  lensTypeBadge.className = `lens-type-badge ${currentCond}`;
+  sliderMaxLbl.textContent = `${signChar}3.0 D`;
+  inpCorrPower.value = String(correctivePowerMag);
+
+  const signed = getSignedCorrectivePower();
+  lensPowerReadout.textContent = formatDiopter(signed);
+
+  const presets = [
+    { mag: 0, label: 'No Lens' },
+    { mag: 1.0, label: `${signChar}1.0 D` },
+    { mag: 2.0, label: `${signChar}2.0 D ✓` },
+    { mag: 3.0, label: `${signChar}3.0 D` }
+  ];
+
+  lensPresetRow.innerHTML = presets
+    .map(
+      (p) => `
+      <button
+        type="button"
+        class="lens-preset-chip ${Math.abs(correctivePowerMag - p.mag) < 0.08 ? 'active' : ''}"
+        data-preset-mag="${p.mag}"
+      >${p.label}</button>
+    `
+    )
+    .join('');
+
+  lensPresetRow.querySelectorAll('[data-preset-mag]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      correctivePowerMag = parseFloat(chip.dataset.presetMag);
+      renderLensExplorerUI();
+    });
+  });
+
+  const info = describeRayConvergence(currentCond, correctivePowerMag);
+  lensRayStatus.className = `lens-ray-status ${info.tone}`;
+  lensRayStatus.textContent = info.text;
+}
+
+function updateFloatingLensTag() {
+  const signed = getSignedCorrectivePower();
+  if (Math.abs(signed) < 0.1) {
+    floatingLensTag.classList.add('hidden');
+    return;
+  }
+  const anchor = eye3D.getCorrectiveLensWorldAnchor();
+  if (!anchor) {
+    floatingLensTag.classList.add('hidden');
+    return;
+  }
+
+  const proj = anchor.clone().project(camera);
+  const x = (proj.x * 0.5 + 0.5) * window.innerWidth;
+  const y = (-proj.y * 0.5 + 0.5) * window.innerHeight;
+
+  floatingLensTag.style.left = `${THREE.MathUtils.clamp(x, 75, window.innerWidth - 95)}px`;
+  floatingLensTag.style.top = `${THREE.MathUtils.clamp(y, 76, window.innerHeight - 160)}px`;
+  floatingLensTag.className = `floating-lens-tag ${signed < 0 ? 'concave' : 'convex'}`;
+  floatingLensTag.innerHTML = `
+    <strong>${signed < 0 ? 'Concave (−) Lens' : 'Convex (+) Lens'}</strong>
+    <span>Power: ${signed > 0 ? '+' : '−'}${Math.abs(signed).toFixed(1)} D · ${
+      signed < 0 ? 'Diverges Rays' : 'Converges Rays'
+    }</span>
+  `;
 }
 
 function rebuildLabelElements() {
@@ -158,8 +333,6 @@ function rebuildLabelElements() {
     pill.innerHTML = `<span class="eye-label-title">${anchor.label}</span><span class="eye-label-sub">${anchor.sub}</span>`;
     pill.addEventListener('click', () => {
       eye3D.highlightPart(anchor.id);
-      inspectedParts.add(anchor.id);
-      recomputeEyeScore();
       const partMesh = eye3D.parts[anchor.id];
       if (partMesh?.userData?.title) {
         setInspector(partMesh.userData.title, partMesh.userData.subtitle);
@@ -197,7 +370,6 @@ function updateProjectedLabels() {
 
   const liveAnchors = eye3D.getPartAnchors();
   const anchorById = Object.fromEntries(liveAnchors.map((a) => [a.id, a]));
-
   const placedY = { left: [], right: [] };
 
   labelNodes.forEach(({ anchor, pill, line, dot }) => {
@@ -208,7 +380,6 @@ function updateProjectedLabels() {
     const sx = (proj.x * 0.5 + 0.5) * w;
     const sy = (-proj.y * 0.5 + 0.5) * h;
 
-    // Fan labels outward away from the eye globe so they stay crystal clear
     let dx = sx - cx;
     let dy = sy - cy;
     const dist = Math.hypot(dx, dy) || 1;
@@ -230,11 +401,10 @@ function updateProjectedLabels() {
     }
 
     const minX = isMobile ? 62 : 95;
-    const maxX = isMobile ? Math.max(minX + 20, w - 62) : Math.max(200, w - 350);
+    const maxX = isMobile ? Math.max(minX + 20, w - 62) : Math.max(200, w - 360);
     const minY = isMobile ? 96 : 92;
     const maxY = isMobile ? Math.max(minY + 40, h - 255) : h - 105;
 
-    // Keep within viewport margins away from top bar and side/bottom panel
     lx = THREE.MathUtils.clamp(lx, minX, maxX);
     ly = THREE.MathUtils.clamp(ly, minY, maxY);
 
@@ -264,9 +434,12 @@ function setStage(stageKey) {
   const cfg = STAGES[stageKey];
   if (!cfg) return;
   currentStage = stageKey;
-  visitedStages.add(stageKey);
-  if (stageKey === 'cutaway') usedLabelsBonus = true;
-  recomputeEyeScore();
+
+  if (stageKey !== 'animate') {
+    lensExploreOpen = false;
+    correctivePowerMag = 0;
+    floatingLensTag.classList.add('hidden');
+  }
 
   document.querySelectorAll('[data-stage]').forEach((b) => {
     b.classList.toggle('active', b.dataset.stage === stageKey);
@@ -301,6 +474,7 @@ function setStage(stageKey) {
   setInspector(cfg.title, cfg.body);
   updateLabelsButton();
   rebuildLabelElements();
+  renderLensExplorerUI();
 }
 
 // Raycast clicking on 3D structures
@@ -319,13 +493,13 @@ canvas.addEventListener('pointerup', (e) => {
   pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(eye3D.interactables, false).filter((h) => h.object.visible);
+  const hits = raycaster
+    .intersectObjects(eye3D.interactables, false)
+    .filter((h) => h.object.visible && (!h.object.parent || h.object.parent.visible));
   if (hits.length > 0) {
     const info = hits[0].object.userData;
     if (info?.partId) {
       eye3D.highlightPart(info.partId);
-      inspectedParts.add(info.partId);
-      recomputeEyeScore();
       setInspector(info.title, info.subtitle);
       labelNodes.forEach((n) => n.pill.classList.toggle('active', n.anchor.id === info.partId));
     }
@@ -344,22 +518,18 @@ btnNextStage.addEventListener('click', () => {
 btnLabels.addEventListener('click', () => {
   userTouchedLabels = true;
   labelsVisible = !labelsVisible;
-  if (labelsVisible) {
-    usedLabelsBonus = true;
-    recomputeEyeScore();
-  }
   updateLabelsButton();
   rebuildLabelElements();
 });
 
 document.getElementById('btn-reset').addEventListener('click', () => {
-  const cfg = STAGES[currentStage];
+  const cfg = lensExploreOpen && currentStage === 'animate' ? LENS_EXPLORE_CAM : STAGES[currentStage];
   desiredCamPos.copy(cfg.cameraPos);
   desiredTarget.copy(cfg.target);
   camLerpActive = true;
   eye3D.highlightPart(null);
   labelNodes.forEach((n) => n.pill.classList.remove('active'));
-  setInspector(cfg.title, cfg.body);
+  setInspector(STAGES[currentStage].title, STAGES[currentStage].body);
 });
 
 document.querySelectorAll('[data-cond]').forEach((btn) => {
@@ -368,13 +538,44 @@ document.querySelectorAll('[data-cond]').forEach((btn) => {
     const cond = CONDITIONS[condKey];
     if (!cond) return;
     currentCond = condKey;
-    testedConds.add(condKey);
-    recomputeEyeScore();
+    // Reset to uncorrected view first so the student sees the eye defect, then clicks "Let's explore this more"
+    lensExploreOpen = false;
+    correctivePowerMag = 0;
+
     document.querySelectorAll('[data-cond]').forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
     eye3D.setCustomerParams(cond);
     setInspector(cond.noteTitle, cond.noteBody);
+
+    desiredCamPos.copy(STAGES.animate.cameraPos);
+    desiredTarget.copy(STAGES.animate.target);
+    camLerpActive = true;
+    renderLensExplorerUI();
   });
+});
+
+btnExploreLens.addEventListener('click', () => {
+  if (currentCond === 'normal') return;
+  const cond = CONDITIONS[currentCond];
+  lensExploreOpen = true;
+  correctivePowerMag = cond.exactMag || 2.0;
+
+  desiredCamPos.copy(LENS_EXPLORE_CAM.cameraPos);
+  desiredTarget.copy(LENS_EXPLORE_CAM.target);
+  camLerpActive = true;
+
+  setInspector(
+    `${cond.lensName} Correction`,
+    currentCond === 'myopia'
+      ? 'Adjust the Concave (−) lens power in front of the eye to watch how diverging light rays shift convergence onto the Retina.'
+      : 'Adjust the Convex (+) lens power in front of the eye to watch how converging light rays pull focus forward onto the Retina.'
+  );
+  renderLensExplorerUI();
+});
+
+inpCorrPower.addEventListener('input', (e) => {
+  correctivePowerMag = parseFloat(e.target.value) || 0;
+  renderLensExplorerUI();
 });
 
 window.addEventListener('resize', () => {
@@ -383,7 +584,6 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// Start clean in Stage 1 (Explore Human Eye)
 setStage('explore');
 
 const clock = new THREE.Clock();
@@ -400,11 +600,15 @@ function animate() {
   }
 
   if (currentStage === 'animate') {
-    eye3D.group.rotation.y = Math.sin(t * 0.35) * 0.04;
+    const signedPower = getSignedCorrectivePower();
+    eye3D.group.rotation.y = Math.sin(t * 0.35) * (Math.abs(signedPower) > 0.05 ? 0.018 : 0.04);
     const pulse = 0.5 + Math.sin(t * 1.4) * 0.5;
-    eye3D.setPupilDilation(0.25 + pulse * 0.38);
-    eye3D.setAccommodation(currentCond === 'hyperopia' ? 0.35 + pulse * 0.5 : 0.15 + pulse * 0.25);
-    eye3D.setRayAnimation(true, currentCond, t);
+    eye3D.setPupilDilation(0.25 + pulse * 0.32);
+    eye3D.setAccommodation(
+      currentCond === 'hyperopia' && Math.abs(signedPower) < 0.1 ? 0.35 + pulse * 0.45 : 0.18 + pulse * 0.18
+    );
+    eye3D.setRayAnimation(true, currentCond, t, signedPower);
+    updateFloatingLensTag();
   } else {
     eye3D.group.rotation.y = Math.sin(t * 0.3) * 0.09;
     eye3D.setPupilDilation(0.32 + Math.sin(t * 0.9) * 0.08);

@@ -16,6 +16,7 @@
       <canvas id="sim-canvas"></canvas>
       <svg id="labels-svg" class="labels-svg"></svg>
       <div id="labels-layer" class="labels-layer"></div>
+      <div id="floating-lens-tag" class="floating-lens-tag hidden"></div>
 
       <div class="sim-hud">
         <header class="sim-top-bar">
@@ -59,6 +60,37 @@
                 <button class="sim-chip active" data-cond="normal" type="button">Normal</button>
                 <button class="sim-chip" data-cond="myopia" type="button">Myopia</button>
                 <button class="sim-chip" data-cond="hyperopia" type="button">Hypermetropia</button>
+              </div>
+
+              <!-- "Let's explore this more" CTA when Myopia or Hypermetropia is selected -->
+              <button type="button" class="explore-more-btn hidden" id="btn-explore-lens">
+                🔬 Let's explore this more →
+              </button>
+
+              <!-- Interactive Corrective Lens & Ray Convergence Panel -->
+              <div class="lens-explorer-card hidden" id="lens-explorer-card">
+                <div class="lens-exp-head">
+                  <span class="lens-type-badge" id="lens-type-badge">Concave (−) Lens</span>
+                  <strong class="lens-power-val" id="lens-power-readout">−2.0 D</strong>
+                </div>
+
+                <div class="lens-preset-row" id="lens-preset-row"></div>
+
+                <div class="lens-slider-row">
+                  <span class="slider-lbl">0 D</span>
+                  <input
+                    type="range"
+                    id="inp-corr-power"
+                    min="0"
+                    max="3"
+                    step="0.5"
+                    value="2"
+                    aria-label="Corrective lens power magnitude"
+                  />
+                  <span class="slider-lbl" id="slider-max-lbl">−3.0 D</span>
+                </div>
+
+                <div class="lens-ray-status" id="lens-ray-status"></div>
               </div>
             </div>
 

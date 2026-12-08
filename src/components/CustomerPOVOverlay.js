@@ -6,29 +6,57 @@ function renderBinocularFrameSVG(frame, hasLens) {
   const shape = frame.shape || 'wayfarer';
   const lensTint = hasLens ? 'rgba(224, 242, 254, 0.16)' : 'rgba(255, 255, 255, 0.06)';
 
-  let leftLens = '';
-  let rightLens = '';
+  // 1. Original Full-Screen First-Person Desktop Eyeglass Frame (viewBox 1280x720)
+  let deskLeft = '';
+  let deskRight = '';
   if (shape === 'round') {
-    leftLens = `<circle cx="190" cy="122" r="78" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
-    rightLens = `<circle cx="450" cy="122" r="78" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
+    deskLeft = `<circle cx="340" cy="360" r="245" fill="none" stroke="${stroke}" stroke-width="24"/>`;
+    deskRight = `<circle cx="940" cy="360" r="245" fill="none" stroke="${stroke}" stroke-width="24"/>`;
   } else if (shape === 'cateye') {
-    leftLens = `<path d="M 88,58 Q 190,66 280,82 Q 272,196 186,196 Q 100,196 88,58 Z" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
-    rightLens = `<path d="M 552,58 Q 450,66 360,82 Q 368,196 454,196 Q 540,196 552,58 Z" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
+    deskLeft = `<path d="M 65,160 Q 340,175 585,205 Q 570,575 330,575 Q 95,575 65,160 Z" fill="none" stroke="${stroke}" stroke-width="24"/>`;
+    deskRight = `<path d="M 1215,160 Q 940,175 695,205 Q 710,575 950,575 Q 1185,575 1215,160 Z" fill="none" stroke="${stroke}" stroke-width="24"/>`;
   } else if (shape === 'square') {
-    leftLens = `<rect x="94" y="48" width="188" height="146" rx="14" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
-    rightLens = `<rect x="358" y="48" width="188" height="146" rx="14" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
+    deskLeft = `<rect x="75" y="135" width="510" height="430" rx="28" fill="none" stroke="${stroke}" stroke-width="24"/>`;
+    deskRight = `<rect x="695" y="135" width="510" height="430" rx="28" fill="none" stroke="${stroke}" stroke-width="24"/>`;
   } else {
-    leftLens = `<rect x="94" y="50" width="188" height="144" rx="32" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
-    rightLens = `<rect x="358" y="50" width="188" height="144" rx="32" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
+    deskLeft = `<rect x="75" y="140" width="510" height="425" rx="82" fill="none" stroke="${stroke}" stroke-width="24"/>`;
+    deskRight = `<rect x="695" y="140" width="510" height="425" rx="82" fill="none" stroke="${stroke}" stroke-width="24"/>`;
+  }
+
+  // 2. Compact Centered Mobile Landscape Trial Frame (viewBox 640x240)
+  let mobLeft = '';
+  let mobRight = '';
+  if (shape === 'round') {
+    mobLeft = `<circle cx="190" cy="122" r="78" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
+    mobRight = `<circle cx="450" cy="122" r="78" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
+  } else if (shape === 'cateye') {
+    mobLeft = `<path d="M 88,58 Q 190,66 280,82 Q 272,196 186,196 Q 100,196 88,58 Z" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
+    mobRight = `<path d="M 552,58 Q 450,66 360,82 Q 368,196 454,196 Q 540,196 552,58 Z" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
+  } else if (shape === 'square') {
+    mobLeft = `<rect x="94" y="48" width="188" height="146" rx="14" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
+    mobRight = `<rect x="358" y="48" width="188" height="146" rx="14" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
+  } else {
+    mobLeft = `<rect x="94" y="50" width="188" height="144" rx="32" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
+    mobRight = `<rect x="358" y="50" width="188" height="144" rx="32" fill="${lensTint}" stroke="${stroke}" stroke-width="11"/>`;
   }
 
   return `
+    <!-- Full-Size Original Desktop POV Frame -->
+    <svg class="pov-desktop-goggles-svg" viewBox="0 0 1280 720" preserveAspectRatio="none" aria-hidden="true">
+      ${deskLeft}
+      ${deskRight}
+      <path d="M 585,275 Q 640,245 695,275" fill="none" stroke="${stroke}" stroke-width="22" stroke-linecap="round"/>
+      <line x1="0" y1="240" x2="75" y2="240" stroke="${stroke}" stroke-width="24"/>
+      <line x1="1205" y1="240" x2="1280" y2="240" stroke="${stroke}" stroke-width="24"/>
+    </svg>
+
+    <!-- Compact Centered Mobile Landscape POV Frame -->
     <div class="pov-center-lens-wrap" aria-hidden="true">
       <svg class="pov-goggles-svg" viewBox="0 0 640 240" preserveAspectRatio="xMidYMid meet">
         <line x1="18" y1="96" x2="94" y2="96" stroke="${stroke}" stroke-width="10" stroke-linecap="round"/>
         <line x1="546" y1="96" x2="622" y2="96" stroke="${stroke}" stroke-width="10" stroke-linecap="round"/>
-        ${leftLens}
-        ${rightLens}
+        ${mobLeft}
+        ${mobRight}
         <path d="M 282,102 Q 320,84 358,102" fill="none" stroke="${stroke}" stroke-width="10" stroke-linecap="round"/>
         <line x1="126" y1="74" x2="164" y2="63" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
         <line x1="390" y1="74" x2="428" y2="63" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
@@ -92,7 +120,7 @@ export class CustomerPOVOverlay {
     const { blurPx, zoom } = this._computeBlurStyle(sim);
     const isDistant = customer.viewType === 'distant';
     const hasLens = Boolean(lensShape && powerMag > 0);
-    const baseScale = isDistant ? 1.18 * zoom : 1.04 * zoom;
+    const baseScale = isDistant ? 1.22 * zoom : 1.05 * zoom;
 
     this.root.innerHTML = `
       <div class="pov-fullscreen-backdrop">
@@ -131,7 +159,6 @@ export class CustomerPOVOverlay {
             ${!isDistant ? renderNearBookMarkup(customer) : ''}
           </div>
 
-          <!-- Compact Centered Trial Eyeglass Frame -->
           ${renderBinocularFrameSVG(selectedFrame, hasLens)}
         </div>
 
@@ -207,7 +234,7 @@ export class CustomerPOVOverlay {
     const signedPower = getSignedPower(lensShape, powerMag);
     const { blurPx, zoom } = this._computeBlurStyle(sim);
     const isDistant = customer.viewType === 'distant';
-    const baseScale = isDistant ? 1.18 * zoom : 1.04 * zoom;
+    const baseScale = isDistant ? 1.22 * zoom : 1.05 * zoom;
 
     const world = document.getElementById('pov-world-layer');
     if (world) {

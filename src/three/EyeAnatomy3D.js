@@ -36,6 +36,7 @@ export class EyeAnatomy3D {
 
     this._buildMaterials();
     this._buildGeometry();
+    this._buildCorrectiveLens();
     this._buildLightRays();
     this.setCutaway(false);
   }
@@ -368,6 +369,137 @@ export class EyeAnatomy3D {
   }
 
   /**
+   * 3D Corrective Trial Lens (Bi-Concave for Myopia, Bi-Convex for Hypermetropia)
+   * positioned along the optical X-axis in front of the Cornea at x = -1.78.
+   */
+  _buildCorrectiveLens() {
+    this.correctiveLensGroup = new THREE.Group();
+    this.correctiveLensGroup.position.set(-1.78, 0, 0);
+    this.correctiveLensGroup.visible = false;
+    this.group.add(this.correctiveLensGroup);
+
+    this.correctiveGlassMat = new THREE.MeshPhysicalMaterial({
+      color: '#bae6fd',
+      transmission: 0.86,
+      transparent: true,
+      opacity: 0.52,
+      roughness: 0.04,
+      ior: 1.52,
+      thickness: 0.35,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      reflectivity: 0.95,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+
+    this.correctiveRimMat = new THREE.MeshStandardMaterial({
+      color: '#0284c7',
+      roughness: 0.28,
+      metalness: 0.62
+    });
+
+    const initialGeo = this._createTrialLensGeometry(-2.0);
+    this.correctiveGlassMesh = new THREE.Mesh(initialGeo, this.correctiveGlassMat);
+    this.correctiveGlassMesh.userData = {
+      partId: 'correctiveLens',
+      title: 'Corrective Optical Lens',
+      subtitle: 'Refracts incoming light rays before they reach the Cornea so focus lands squarely on the Retina.'
+    };
+    this.correctiveLensGroup.add(this.correctiveGlassMesh);
+    this.parts.correctiveLens = this.correctiveGlassMesh;
+    this.interactables.push(this.correctiveGlassMesh);
+
+    const rimGeo = new THREE.TorusGeometry(0.502, 0.02, 16, 56);
+    rimGeo.rotateY(-Math.PI / 2);
+    this.correctiveRimMesh = new THREE.Mesh(rimGeo, this.correctiveRimMat);
+    this.correctiveLensGroup.add(this.correctiveRimMesh);
+
+    // Small optometrist trial-lens handle tab at top of rim
+    const tabGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.14, 12);
+    this.correctiveTabMesh = new THREE.Mesh(tabGeo, this.correctiveRimMat);
+    this.correctiveTabMesh.position.set(0, 0.57, 0);
+    this.correctiveLensGroup.add(this.correctiveTabMesh);
+
+    this._lastLensProfileKey = '-2.00';
+  }
+
+  _createTrialLensGeometry(signedPowerD) {
+    const R = 0.495;
+    const steps = 24;
+    const absP = Math.max(0.25, Math.abs(signedPowerD));
+    const pts = [];
+
+    if (signedPowerD < 0) {
+      // Bi-Concave (-D): thin center, thicker curved edges
+      const halfCenter = 0.022;
+      const curveDepth = 0.045 + absP * 0.024;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const r = Math.max(0.0005, u * R);
+        const x = -(halfCenter + curveDepth * u * u);
+        pts.push(new THREE.Vector2(r, -x));
+      }
+      for (let i = steps; i >= 0; i--) {
+        const u = i / steps;
+        const r = Math.max(0.0005, u * R);
+        const x = halfCenter + curveDepth * u * u;
+        pts.push(new THREE.Vector2(r, -x));
+      }
+    } else {
+      // Bi-Convex (+D): thick bulging center, thin rim
+      const halfEdge = 0.018;
+      const bulge = 0.048 + absP * 0.026;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const r = Math.max(0.0005, u * R);
+        const x = -(halfEdge + bulge * (1 - u * u));
+        pts.push(new THREE.Vector2(r, -x));
+      }
+      for (let i = steps; i >= 0; i--) {
+        const u = i / steps;
+        const r = Math.max(0.0005, u * R);
+        const x = halfEdge + bulge * (1 - u * u);
+        pts.push(new THREE.Vector2(r, -x));
+      }
+    }
+
+    const geo = new THREE.LatheGeometry(pts, 48);
+    geo.rotateZ(Math.PI / 2);
+    return geo;
+  }
+
+  setCorrectiveLens(signedPowerD = 0) {
+    const active = Math.abs(signedPowerD) >= 0.1;
+    this.correctiveLensGroup.visible = active;
+    if (!active) return;
+
+    const key = signedPowerD.toFixed(2);
+    if (this._lastLensProfileKey !== key) {
+      this._lastLensProfileKey = key;
+      const nextGeo = this._createTrialLensGeometry(signedPowerD);
+      this.correctiveGlassMesh.geometry.dispose();
+      this.correctiveGlassMesh.geometry = nextGeo;
+    }
+
+    const isConcave = signedPowerD < 0;
+    this.correctiveRimMat.color.set(isConcave ? '#0284c7' : '#d97706');
+    this.correctiveGlassMat.color.set(isConcave ? '#bae6fd' : '#fde68a');
+    this.correctiveGlassMesh.userData.title = isConcave
+      ? `Concave (−) Lens (${signedPowerD.toFixed(1)} D)`
+      : `Convex (+) Lens (+${signedPowerD.toFixed(1)} D)`;
+    this.correctiveGlassMesh.userData.subtitle = isConcave
+      ? 'Thinner at the center and thicker at the edges — diverges incoming parallel rays before the Cornea to push focus back onto the Retina.'
+      : 'Thicker bulging center — pre-converges incoming light rays inward before the Cornea to pull focus forward onto the Retina.';
+  }
+
+  getCorrectiveLensWorldAnchor() {
+    if (!this.correctiveLensGroup.visible) return null;
+    this.group.updateMatrixWorld(true);
+    return new THREE.Vector3(-1.78, 0.72, 0).applyMatrix4(this.group.matrixWorld);
+  }
+
+  /**
    * Animated 3D light rays + traveling photon pulses for Stage 4 (Vision Animation).
    */
   _buildLightRays() {
@@ -420,65 +552,94 @@ export class EyeAnatomy3D {
   }
 
   /**
-   * Updates animated 3D refracting rays & traveling photons inside the eye.
+   * Updates animated 3D refracting rays & traveling photons through optional Corrective Lens -> Cornea -> Crystalline Lens -> Retina.
    */
-  setRayAnimation(enabled, conditionKey = 'normal', elapsed = 0) {
+  setRayAnimation(enabled, conditionKey = 'normal', elapsed = 0, correctivePowerD = 0) {
     this.rayGroup.visible = enabled;
     if (!enabled) {
+      this.setCorrectiveLens(0);
       this._lastRayKey = null;
       return;
     }
 
+    const activePower = conditionKey === 'normal' ? 0 : correctivePowerD;
+    this.setCorrectiveLens(activePower);
+
     const retinaX = this.getRetinaWorldX();
-    // Focal convergence point along X: Normal = on retina, Myopia = in front, Hyperopia = behind
+    // Target Rx in simulation: Myopia = -2.0 D (uncorrected focal offset -0.56), Hypermetropia = +2.0 D (uncorrected focal offset +0.48)
     let focalX = retinaX;
-    if (conditionKey === 'myopia') focalX = retinaX - 0.56;
-    else if (conditionKey === 'hyperopia') focalX = retinaX + 0.42;
+    if (conditionKey === 'myopia') {
+      focalX = retinaX - 0.56 - activePower * 0.28;
+    } else if (conditionKey === 'hyperopia') {
+      focalX = retinaX + 0.48 - activePower * 0.24;
+    }
 
-    const isNormal = conditionKey === 'normal';
-    this.rayMat.color.set(isNormal ? '#0ea5e9' : '#f59e0b');
-    this.photonMat.color.set(isNormal ? '#059669' : '#ea580c');
-    this.focalSpotMat.color.set(isNormal ? '#059669' : '#e11d48');
+    const focusError = Math.abs(focalX - retinaX);
+    const isSharpOnRetina = focusError < 0.035;
 
-    const rayKey = `${conditionKey}:${this.axialScale.toFixed(3)}`;
+    this.rayMat.color.set(isSharpOnRetina ? '#0ea5e9' : '#f59e0b');
+    this.photonMat.color.set(isSharpOnRetina ? '#059669' : '#ea580c');
+    this.focalSpotMat.color.set(isSharpOnRetina ? '#10b981' : '#e11d48');
+
+    const rayKey = `${conditionKey}:${this.axialScale.toFixed(3)}:${activePower.toFixed(2)}`;
     if (this._lastRayKey !== rayKey) {
       this._lastRayKey = rayKey;
-      // Rebuild smooth 4-stage refraction path: Ambient -> Cornea -> Lens -> Focal/Retina
-      this.rayOffsets.forEach((yOff, idx) => {
-        const corneaY = yOff * 0.88;
-        const lensY = yOff * 0.68;
-        const endX = conditionKey === 'myopia' ? retinaX : focalX;
-        const endY =
-          conditionKey === 'myopia'
-            ? lensY * ((focalX - retinaX) / (focalX - -0.74))
-            : 0;
+      const lensX = -1.78;
+      const corneaX = -1.22;
+      const crysX = -0.74;
 
-        const curve = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(-2.65, yOff, 0),
-          new THREE.Vector3(-1.20, corneaY, 0),
-          new THREE.Vector3(-0.74, lensY, 0),
-          new THREE.Vector3(focalX, 0, 0),
-          ...(conditionKey === 'myopia' ? [new THREE.Vector3(endX, endY, 0)] : [])
-        ]);
-        this.rayCurves[idx] = curve;
-        const nextGeo = new THREE.TubeGeometry(curve, 32, 0.012, 8, false);
+      this.rayOffsets.forEach((yOff, idx) => {
+        // Refraction at Corrective Trial Lens (x = -1.78):
+        // Concave (-D) diverges rays outward; Convex (+D) pre-converges rays inward
+        let corneaY = yOff;
+        if (activePower < -0.05) {
+          corneaY = yOff * (1.0 + Math.abs(activePower) * 0.155);
+        } else if (activePower > 0.05) {
+          corneaY = yOff * Math.max(0.42, 1.0 - activePower * 0.145);
+        } else {
+          corneaY = yOff * 0.96;
+        }
+
+        const crysY = corneaY * 0.72;
+        const path = new THREE.CurvePath();
+
+        const pStart = new THREE.Vector3(-2.95, yOff, 0);
+        const pTrial = new THREE.Vector3(lensX, yOff, 0);
+        const pCornea = new THREE.Vector3(corneaX, corneaY, 0);
+        const pCrys = new THREE.Vector3(crysX, crysY, 0);
+        const pFocal = new THREE.Vector3(focalX, 0, 0);
+
+        path.add(new THREE.LineCurve3(pStart, pTrial));
+        path.add(new THREE.LineCurve3(pTrial, pCornea));
+        path.add(new THREE.LineCurve3(pCornea, pCrys));
+        path.add(new THREE.LineCurve3(pCrys, pFocal));
+
+        // If rays converge BEFORE the retina, show them crossing at focalX and fanning onto the retina wall!
+        if (focalX < retinaX - 0.03) {
+          const slopeAfterFocal = -crysY / Math.max(0.15, focalX - crysX);
+          const endY = slopeAfterFocal * (retinaX - focalX);
+          path.add(new THREE.LineCurve3(pFocal, new THREE.Vector3(retinaX, endY, 0)));
+        }
+
+        this.rayCurves[idx] = path;
+        const nextGeo = new THREE.TubeGeometry(path, 44, 0.0125, 8, false);
         this.rayTubes[idx].geometry.dispose();
         this.rayTubes[idx].geometry = nextGeo;
       });
     }
 
-    // Move photon particles along curves
-    const speed = 0.45;
+    // Move photon particles smoothly along piecewise optical path
+    const speed = 0.42;
     this.photons.forEach((p) => {
       const t = (elapsed * speed + p.phase) % 1;
-      const pos = this.rayCurves[p.rayIdx].getPointAt(t);
+      const pos = this.rayCurves[p.rayIdx].getPoint(t);
       p.mesh.position.copy(pos);
     });
 
     const pulse = 0.88 + Math.sin(elapsed * 5.2) * 0.16;
     this.focalDot.position.set(focalX, 0, 0);
     this.focalDot.scale.setScalar(pulse);
-    this.setFoveaFocusQuality(isNormal ? 0.96 : 0.35);
+    this.setFoveaFocusQuality(isSharpOnRetina ? 0.98 : Math.max(0.25, 1 - focusError * 1.3));
   }
 
   setCutaway(enabled) {
