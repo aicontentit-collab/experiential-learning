@@ -49,6 +49,8 @@ const state = {
   scoreSubmitted: false,
   lastSubmittedResult: null,
   inviteCode: getActiveInviteCode() || 'DIRECT',
+  sessionEntryId: `plr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+  playerRegistered: false,
   savedPlayerName: '',
   savedPlayerPhone: '',
   backGuardArmed: false,
@@ -896,9 +898,198 @@ function advanceAfterSale(showFinalSummary) {
 }
 
 /**
+ * Upfront Player Registration Modal:
+ * Shown IMMEDIATELY when the link opens so Name & Contact Number are captured upfront,
+ * while the Final Score & Live Leaderboard appear only after playing and clicking Submit Score!
+ */
+function openWelcomeRegistrationModal() {
+  try {
+    if (sessionStorage.getItem('exp_new_round_carry') === '1') {
+      sessionStorage.removeItem('exp_new_round_carry');
+      const saved = JSON.parse(sessionStorage.getItem('exp_player_profile') || 'null');
+      if (saved?.name && saved?.phone) {
+        state.savedPlayerName = saved.name;
+        state.savedPlayerPhone = saved.phone;
+        state.playerRegistered = true;
+        return;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  const isMandatory = LOCKED_SESSION || Boolean(state.inviteCode && state.inviteCode !== 'DIRECT');
+
+  openModal(
+    `
+    <div class="modal-head">
+      <h2>👋 Enter Your Details to Start</h2>
+      ${
+        !isMandatory
+          ? `<button type="button" class="close-btn" id="btn-skip-welcome" title="Preview without registering" aria-label="Close">✕</button>`
+          : ''
+      }
+    </div>
+
+    <p class="modal-lead">
+      Enter your <strong>Name</strong> and <strong>Contact Number</strong> to begin playing. Your final score &amp; live leaderboard rank will be shown after you submit your score!
+    </p>
+
+    ${
+      state.inviteCode && state.inviteCode !== 'DIRECT'
+        ? `<div class="pre-score-summary"><span>🎯 Active Challenge Session: <strong>${state.inviteCode}</strong></span></div>`
+        : ''
+    }
+
+    <form id="welcome-reg-form" class="score-form" novalidate>
+      <div class="form-field">
+        <label for="inp-welcome-name">Your Full Name *</label>
+        <input
+          type="text"
+          id="inp-welcome-name"
+          placeholder="e.g. Aarav Sharma"
+          value="${state.savedPlayerName}"
+          autocomplete="name"
+          required
+        />
+      </div>
+
+      <div class="form-field">
+        <label for="inp-welcome-phone">Contact Number (10 Digits) *</label>
+        <input
+          type="tel"
+          id="inp-welcome-phone"
+          placeholder="e.g. 9876543210"
+          value="${state.savedPlayerPhone}"
+          inputmode="numeric"
+          maxlength="14"
+          autocomplete="tel"
+          required
+        />
+      </div>
+
+      <div class="form-error hidden" id="welcome-form-error"></div>
+
+      <button type="submit" class="cta-btn submit-score-cta" id="btn-start-session">
+        🎮 Start Playing →
+      </button>
+    </form>
+
+    ${
+      !isMandatory
+        ? `<div class="submit-modal-secondary">
+            <button type="button" class="text-link-btn muted" id="btn-skip-welcome-link">Skip (Admin Preview)</button>
+          </div>`
+        : ''
+    }
+  `,
+    { lockBackdropClose: isMandatory }
+  );
+
+  if (!isMandatory) {
+    document.getElementById('btn-skip-welcome')?.addEventListener('click', closeModal);
+    document.getElementById('btn-skip-welcome-link')?.addEventListener('click', closeModal);
+  }
+
+  const form = document.getElementById('welcome-reg-form');
+  const errEl = document.getElementById('welcome-form-error');
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const rawName = document.getElementById('inp-welcome-name').value.trim();
+    const rawPhone = document.getElementById('inp-welcome-phone').value.trim();
+    const cleanDigits = rawPhone
+      .replace(/\D/g, '')
+      .replace(/^91(\d{10})$/, '$1')
+      .replace(/^0(\d{10})$/, '$1');
+
+    if (rawName.length < 2) {
+      errEl.textContent = 'Please enter your full name (at least 2 characters).';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    if (!/^\d{10}$/.test(cleanDigits)) {
+      errEl.textContent = 'Please enter a valid 10-digit contact number.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    state.savedPlayerName = rawName;
+    state.savedPlayerPhone = cleanDigits;
+    state.playerRegistered = true;
+    try {
+      sessionStorage.setItem(
+        'exp_player_profile',
+        JSON.stringify({ name: rawName, phone: cleanDigits })
+      );
+    } catch {
+      // ignore
+    }
+
+    soundFX.chimeSuccess();
+    closeModal();
+  });
+}
+
+async function submitPreRegisteredScore({ exitUrl = null } = {}) {
+  const servedCount = state.salesHistory.length;
+  const netProfit = state.totalRevenue - state.totalCogs + state.totalTips;
+  const accuracyPct =
+    servedCount > 0 ? Math.round((state.accurateFirstTryCount / servedCount) * 100) : 0;
+
+  openModal(
+    `
+    <div class="modal-head">
+      <h2>🏆 Submitting Your Score...</h2>
+    </div>
+    <p class="modal-lead">
+      Saving score for <strong>${state.savedPlayerName}</strong> (📱 ${state.savedPlayerPhone}) and loading the Live Leaderboard...
+    </p>
+  `,
+    { lockBackdropClose: true }
+  );
+
+  try {
+    const result = await submitPlayerScore({
+      entryId: state.sessionEntryId,
+      name: state.savedPlayerName,
+      phone: state.savedPlayerPhone,
+      gameId: 'eyewear-entrepreneur',
+      score: state.score,
+      accuracyPct,
+      reputationPct: state.satisfactionAvg,
+      netProfit,
+      customersServed: servedCount,
+      level: getLevelInfo().current.level,
+      inviteCode: state.inviteCode || 'DIRECT'
+    });
+
+    state.scoreSubmitted = true;
+    state.lastSubmittedResult = result;
+    soundFX.chimeSuccess();
+    renderRevealedScoreModal(result, { exitUrl });
+  } catch (err) {
+    openModal(`
+      <div class="modal-head">
+        <h2>⚠️ Could Not Submit Score</h2>
+        <button type="button" class="close-btn" id="btn-err-close">✕</button>
+      </div>
+      <p class="modal-lead">${err.message || 'Network error while saving your score. Please try again.'}</p>
+      <div class="action-footer" style="justify-content:flex-end;">
+        <button type="button" class="cta-btn" id="btn-retry-submit">↻ Retry Submit</button>
+      </div>
+    `);
+    document.getElementById('btn-err-close')?.addEventListener('click', closeModal);
+    document
+      .getElementById('btn-retry-submit')
+      ?.addEventListener('click', () => submitPreRegisteredScore({ exitUrl }));
+  }
+}
+
+/**
  * Score Submission & Reveal Modal:
- * Prompts for Player Name & 10-Digit Mobile Number before revealing the official score card & leaderboard rank!
- * Used both when finishing the game and when intercepting Back / Portal navigation.
+ * If Name & Contact Number were already captured on link open, submits directly and reveals Leaderboard!
+ * Falls back to asking Name & Contact Number only if skipped in Admin Preview mode.
  */
 function openScoreSubmissionModal({ exitUrl = null, reason = 'manual' } = {}) {
   const servedCount = state.salesHistory.length;
@@ -906,9 +1097,15 @@ function openScoreSubmissionModal({ exitUrl = null, reason = 'manual' } = {}) {
   const accuracyPct =
     servedCount > 0 ? Math.round((state.accurateFirstTryCount / servedCount) * 100) : 0;
 
-  // If already submitted without new points, show the revealed scorecard directly
+  // If already submitted without new points, show the revealed scorecard & leaderboard directly
   if (state.scoreSubmitted && state.lastSubmittedResult) {
     renderRevealedScoreModal(state.lastSubmittedResult, { exitUrl });
+    return;
+  }
+
+  // Player already entered Name & Contact Number on link open -> submit immediately & reveal Leaderboard!
+  if (state.playerRegistered && state.savedPlayerName && state.savedPlayerPhone) {
+    submitPreRegisteredScore({ exitUrl });
     return;
   }
 
@@ -1015,6 +1212,7 @@ function openScoreSubmissionModal({ exitUrl = null, reason = 'manual' } = {}) {
 
     try {
       const result = await submitPlayerScore({
+        entryId: state.sessionEntryId,
         name: rawName,
         phone: cleanDigits,
         gameId: 'eyewear-entrepreneur',
@@ -1029,6 +1227,7 @@ function openScoreSubmissionModal({ exitUrl = null, reason = 'manual' } = {}) {
 
       state.savedPlayerName = rawName;
       state.savedPlayerPhone = cleanDigits;
+      state.playerRegistered = true;
       state.scoreSubmitted = true;
       state.lastSubmittedResult = result;
       soundFX.chimeSuccess();
@@ -1109,7 +1308,14 @@ function renderRevealedScoreModal(result, { exitUrl = null } = {}) {
 
   const restartBtn = document.getElementById('btn-restart-session');
   if (restartBtn) {
-    restartBtn.addEventListener('click', () => window.location.reload());
+    restartBtn.addEventListener('click', () => {
+      try {
+        sessionStorage.setItem('exp_new_round_carry', '1');
+      } catch {
+        // ignore
+      }
+      window.location.reload();
+    });
   }
 
   document.getElementById('btn-play-more').addEventListener('click', () => {
@@ -1344,3 +1550,4 @@ document.getElementById('modal-backdrop').addEventListener('click', (e) => {
 
 setupMobileAutoLandscape();
 loadCustomer(CUSTOMERS[0]);
+openWelcomeRegistrationModal();

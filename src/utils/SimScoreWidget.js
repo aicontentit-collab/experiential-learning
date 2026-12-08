@@ -208,6 +208,37 @@ function injectSimScoreStyles() {
       font-size: 12px;
       font-weight: 800;
     }
+    .sim-mini-lb {
+      background: #faf4ea;
+      border: 1.5px solid #e4d7c3;
+      border-radius: 13px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sim-mini-lb-title {
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #3b5374;
+    }
+    .sim-mini-lb-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid #e4d7c3;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .sim-mini-lb-row.me {
+      border-color: #d60b1a;
+      background: #fff5f5;
+    }
     .sim-footer-actions {
       display: flex;
       justify-content: space-between;
@@ -260,6 +291,8 @@ export function attachSimScoreWidget({ gameId }) {
     score: 0,
     accuracyPct: 0,
     netProfit: 0,
+    sessionEntryId: `plr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    registered: false,
     submitted: false,
     savedName: '',
     savedPhone: '',
@@ -275,7 +308,7 @@ export function attachSimScoreWidget({ gameId }) {
         } catch {
           // ignore
         }
-        openPopup({ exitUrl: null });
+        openSubmitFlow({ exitUrl: null });
       });
     } catch {
       // ignore
@@ -296,7 +329,7 @@ export function attachSimScoreWidget({ gameId }) {
     submitBtn.className = 'sim-submit-score-btn';
     submitBtn.id = 'btn-sim-submit-score';
     submitBtn.textContent = '🏆 Submit Score';
-    submitBtn.addEventListener('click', () => openPopup({ exitUrl: null }));
+    submitBtn.addEventListener('click', () => openSubmitFlow({ exitUrl: null }));
 
     const parent = backBtn.parentElement;
     if (parent.classList.contains('top-right-actions')) {
@@ -310,13 +343,12 @@ export function attachSimScoreWidget({ gameId }) {
     }
 
     if (lockedSession) {
-      // Completely remove portal exit button in shared player sessions
       backBtn.remove();
     } else {
       backBtn.addEventListener('click', (e) => {
         if (!state.submitted && state.score > 0) {
           e.preventDefault();
-          openPopup({ exitUrl: backBtn.getAttribute('href') || '/' });
+          openSubmitFlow({ exitUrl: backBtn.getAttribute('href') || '/' });
         }
       });
     }
@@ -331,14 +363,114 @@ export function attachSimScoreWidget({ gameId }) {
     backdrop.innerHTML = '';
   }
 
+  function openWelcomeModal() {
+    try {
+      if (sessionStorage.getItem('exp_sim_new_round') === '1') {
+        sessionStorage.removeItem('exp_sim_new_round');
+        const saved = JSON.parse(sessionStorage.getItem('exp_player_profile') || 'null');
+        if (saved?.name && saved?.phone) {
+          state.savedName = saved.name;
+          state.savedPhone = saved.phone;
+          state.registered = true;
+          return;
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    const isMandatory = lockedSession || Boolean(inviteCode);
+
+    backdrop.innerHTML = `
+      <div class="sim-score-modal" role="dialog" aria-modal="true">
+        <div class="sim-score-head">
+          <h2>👋 Enter Your Details to Start</h2>
+          ${
+            !isMandatory
+              ? `<button type="button" class="sim-score-close" id="sim-skip-welcome">✕</button>`
+              : ''
+          }
+        </div>
+        <div class="sim-score-banner">
+          ${
+            inviteCode ? `Session: <strong>${escapeHtml(inviteCode)}</strong> — ` : ''
+          }Enter your <strong>Name</strong> &amp; <strong>Contact Number</strong> to start <strong>${escapeHtml(
+            gameMeta.shortTitle
+          )}</strong>. Your score &amp; leaderboard will appear when you click Submit Score!
+        </div>
+        <form id="sim-welcome-form" style="display:flex;flex-direction:column;gap:10px;" novalidate>
+          <div class="sim-score-field">
+            <label for="sim-welcome-name">Your Full Name *</label>
+            <input type="text" id="sim-welcome-name" placeholder="e.g. Aarav Sharma" value="${escapeHtml(state.savedName)}" required />
+          </div>
+          <div class="sim-score-field">
+            <label for="sim-welcome-phone">Contact Number (10 Digits) *</label>
+            <input type="tel" id="sim-welcome-phone" inputmode="numeric" maxlength="14" placeholder="e.g. 9876543210" value="${escapeHtml(state.savedPhone)}" required />
+          </div>
+          <div class="sim-score-err hidden" id="sim-welcome-err"></div>
+          <button type="submit" class="sim-score-cta">🚀 Start ${escapeHtml(gameMeta.shortTitle)} →</button>
+        </form>
+        ${
+          !isMandatory
+            ? `<div class="sim-score-links"><button type="button" class="sim-text-btn" id="sim-skip-welcome-link">Skip (Admin Preview)</button></div>`
+            : ''
+        }
+      </div>
+    `;
+    backdrop.classList.remove('hidden');
+
+    if (!isMandatory) {
+      document.getElementById('sim-skip-welcome')?.addEventListener('click', closePopup);
+      document.getElementById('sim-skip-welcome-link')?.addEventListener('click', closePopup);
+    }
+
+    const form = document.getElementById('sim-welcome-form');
+    const errEl = document.getElementById('sim-welcome-err');
+
+    form.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const rawName = document.getElementById('sim-welcome-name').value.trim();
+      const rawPhone = document.getElementById('sim-welcome-phone').value.trim();
+      const cleanDigits = rawPhone
+        .replace(/\D/g, '')
+        .replace(/^91(\d{10})$/, '$1')
+        .replace(/^0(\d{10})$/, '$1');
+
+      if (rawName.length < 2) {
+        errEl.textContent = 'Please enter your full name (at least 2 characters).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!/^\d{10}$/.test(cleanDigits)) {
+        errEl.textContent = 'Please enter a valid 10-digit contact number.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      state.savedName = rawName;
+      state.savedPhone = cleanDigits;
+      state.registered = true;
+      try {
+        sessionStorage.setItem(
+          'exp_player_profile',
+          JSON.stringify({ name: rawName, phone: cleanDigits })
+        );
+      } catch {
+        // ignore
+      }
+      closePopup();
+    });
+  }
+
   function renderResult(result, { exitUrl }) {
     const entry = result.entry;
+    const topList = result.topEntries || [];
     const safeExitUrl = lockedSession ? null : exitUrl;
 
     backdrop.innerHTML = `
       <div class="sim-score-modal" role="dialog" aria-modal="true">
         <div class="sim-score-head">
-          <h2>🎉 Score Saved to Leaderboard!</h2>
+          <h2>🎉 Score Submitted!</h2>
           <button type="button" class="sim-score-close" id="sim-close-res">✕</button>
         </div>
         <div class="sim-reveal-box">
@@ -348,6 +480,26 @@ export function attachSimScoreWidget({ gameId }) {
           <div class="sim-reveal-pts">${Number(entry.score || 0).toLocaleString('en-IN')} pts</div>
           <span class="sim-reveal-rank">${gameMeta.icon} ${escapeHtml(gameMeta.shortTitle)} Rank #${result.rank} of ${result.totalPlayers}</span>
         </div>
+        ${
+          topList.length > 0
+            ? `
+              <div class="sim-mini-lb">
+                <div class="sim-mini-lb-title">Live Top Leaderboard</div>
+                ${topList
+                  .slice(0, 5)
+                  .map(
+                    (row) => `
+                    <div class="sim-mini-lb-row ${row.id === entry.id ? 'me' : ''}">
+                      <span><strong>#${row.rank}</strong> ${escapeHtml(row.name)}</span>
+                      <strong>${Number(row.score || 0).toLocaleString('en-IN')} pts</strong>
+                    </div>
+                  `
+                  )
+                  .join('')}
+              </div>
+            `
+            : ''
+        }
         <div class="sim-footer-actions">
           ${
             lockedSession
@@ -371,17 +523,72 @@ export function attachSimScoreWidget({ gameId }) {
     document.getElementById('sim-continue-btn').addEventListener('click', closePopup);
     const restartBtn = document.getElementById('sim-restart-btn');
     if (restartBtn) {
-      restartBtn.addEventListener('click', () => window.location.reload());
+      restartBtn.addEventListener('click', () => {
+        try {
+          sessionStorage.setItem('exp_sim_new_round', '1');
+        } catch {
+          // ignore
+        }
+        window.location.reload();
+      });
     }
   }
 
-  function openPopup({ exitUrl = null } = {}) {
+  async function submitDirectNow({ exitUrl }) {
+    backdrop.innerHTML = `
+      <div class="sim-score-modal" role="dialog" aria-modal="true">
+        <div class="sim-score-head"><h2>🏆 Submitting Score...</h2></div>
+        <div class="sim-score-banner">Saving score for <strong>${escapeHtml(state.savedName)}</strong> and loading the Live Leaderboard...</div>
+      </div>
+    `;
+    backdrop.classList.remove('hidden');
+
+    try {
+      const res = await submitPlayerScore({
+        entryId: state.sessionEntryId,
+        name: state.savedName,
+        phone: state.savedPhone,
+        gameId: gameMeta.id,
+        score: state.score,
+        accuracyPct: state.accuracyPct,
+        reputationPct: state.accuracyPct,
+        netProfit: state.netProfit,
+        customersServed: 1,
+        level: 1,
+        inviteCode: inviteCode || 'DIRECT'
+      });
+      state.submitted = true;
+      state.lastResult = res;
+      renderResult(res, { exitUrl });
+    } catch (err) {
+      backdrop.innerHTML = `
+        <div class="sim-score-modal" role="dialog" aria-modal="true">
+          <div class="sim-score-head">
+            <h2>⚠️ Could Not Submit Score</h2>
+            <button type="button" class="sim-score-close" id="sim-err-close">✕</button>
+          </div>
+          <div class="sim-score-err">${escapeHtml(err.message || 'Please try again.')}</div>
+          <button type="button" class="sim-score-cta" id="sim-retry-btn">↻ Retry Submit</button>
+        </div>
+      `;
+      document.getElementById('sim-err-close')?.addEventListener('click', closePopup);
+      document.getElementById('sim-retry-btn')?.addEventListener('click', () => submitDirectNow({ exitUrl }));
+    }
+  }
+
+  function openSubmitFlow({ exitUrl = null } = {}) {
     const safeExitUrl = lockedSession ? null : exitUrl;
     if (state.submitted && state.lastResult) {
       renderResult(state.lastResult, { exitUrl: safeExitUrl });
       return;
     }
 
+    if (state.registered && state.savedName && state.savedPhone) {
+      submitDirectNow({ exitUrl: safeExitUrl });
+      return;
+    }
+
+    // Fallback form only if admin skipped welcome gate in preview mode
     backdrop.innerHTML = `
       <div class="sim-score-modal" role="dialog" aria-modal="true">
         <div class="sim-score-head">
@@ -389,23 +596,19 @@ export function attachSimScoreWidget({ gameId }) {
           <button type="button" class="sim-score-close" id="sim-close-form">✕</button>
         </div>
         <div class="sim-score-banner">
-          ${
-            inviteCode
-              ? `Session Code: <strong>${escapeHtml(inviteCode)}</strong> — `
-              : ''
-          }Enter your Name &amp; 10-digit Mobile Number to reveal your <strong>${escapeHtml(gameMeta.shortTitle)}</strong> score and save it permanently on the Leaderboard.
+          Enter your Name &amp; 10-digit Contact Number to reveal your score and Live Leaderboard rank.
         </div>
-        <form id="sim-score-form" style="display:flex;flex-direction:column;gap:10px;">
+        <form id="sim-score-form" style="display:flex;flex-direction:column;gap:10px;" novalidate>
           <div class="sim-score-field">
             <label for="sim-inp-name">Your Full Name *</label>
             <input type="text" id="sim-inp-name" placeholder="e.g. Aarav Sharma" value="${escapeHtml(state.savedName)}" required />
           </div>
           <div class="sim-score-field">
-            <label for="sim-inp-phone">Mobile Number (10 Digits) *</label>
+            <label for="sim-inp-phone">Contact Number (10 Digits) *</label>
             <input type="tel" id="sim-inp-phone" inputmode="numeric" maxlength="14" placeholder="e.g. 9876543210" value="${escapeHtml(state.savedPhone)}" required />
           </div>
           <div class="sim-score-err hidden" id="sim-form-err"></div>
-          <button type="submit" class="sim-score-cta" id="sim-submit-cta">🎯 Submit &amp; Reveal Score →</button>
+          <button type="submit" class="sim-score-cta" id="sim-submit-cta">🎯 Submit &amp; Reveal Leaderboard →</button>
         </form>
         <div class="sim-score-links">
           <button type="button" class="sim-text-btn" id="sim-keep-exploring">← Keep Exploring</button>
@@ -437,41 +640,21 @@ export function attachSimScoreWidget({ gameId }) {
         return;
       }
       if (!/^\d{10}$/.test(cleanDigits)) {
-        errEl.textContent = 'Please enter a valid 10-digit mobile number.';
+        errEl.textContent = 'Please enter a valid 10-digit contact number.';
         errEl.classList.remove('hidden');
         return;
       }
 
-      errEl.classList.add('hidden');
+      state.savedName = rawName;
+      state.savedPhone = cleanDigits;
+      state.registered = true;
       ctaBtn.disabled = true;
-      ctaBtn.textContent = 'Saving Score...';
-
-      try {
-        const res = await submitPlayerScore({
-          name: rawName,
-          phone: cleanDigits,
-          gameId: gameMeta.id,
-          score: state.score,
-          accuracyPct: state.accuracyPct,
-          reputationPct: state.accuracyPct,
-          netProfit: state.netProfit,
-          customersServed: 1,
-          level: 1,
-          inviteCode: inviteCode || 'DIRECT'
-        });
-        state.savedName = rawName;
-        state.savedPhone = cleanDigits;
-        state.submitted = true;
-        state.lastResult = res;
-        renderResult(res, { exitUrl: safeExitUrl });
-      } catch (err) {
-        errEl.textContent = err.message || 'Could not save score. Please try again.';
-        errEl.classList.remove('hidden');
-        ctaBtn.disabled = false;
-        ctaBtn.textContent = '🎯 Submit & Reveal Score →';
-      }
+      await submitDirectNow({ exitUrl: safeExitUrl });
     });
   }
+
+  // Open upfront Name & Contact Number prompt immediately when link opens!
+  openWelcomeModal();
 
   return {
     updateMetrics({ score, accuracyPct = 0, netProfit = 0 }) {

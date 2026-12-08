@@ -130,7 +130,7 @@ export async function listEntries() {
   if (hasBlobStorage()) {
     const blobs = await listAllBlobs(ENTRIES_PREFIX);
     const rawItems = await mapInBatches(blobs, 25, (b) =>
-      readPrivateBlobJson(b.pathname, { useCache: true })
+      readPrivateBlobJson(b.pathname, { useCache: false })
     );
     return rawItems.filter((item) => item && item.id).map(normalizeEntry);
   }
@@ -148,7 +148,12 @@ export async function saveEntry(rawEntry) {
     });
     return entry;
   }
-  GLOBAL_FALLBACK.entries.push(entry);
+  const existingIdx = GLOBAL_FALLBACK.entries.findIndex((e) => e.id === entry.id);
+  if (existingIdx >= 0) {
+    GLOBAL_FALLBACK.entries[existingIdx] = entry;
+  } else {
+    GLOBAL_FALLBACK.entries.push(entry);
+  }
   return entry;
 }
 

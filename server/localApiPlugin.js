@@ -333,8 +333,13 @@ function attachApiMiddleware(middlewares) {
             }
           }
 
+          const requestedId = String(body.entryId || '').trim();
+          const safeEntryId = /^plr_[a-zA-Z0-9_-]{8,40}$/.test(requestedId)
+            ? requestedId
+            : `plr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
           const entry = normalizeEntry({
-            id: `plr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            id: safeEntryId,
             name,
             phone,
             gameId: resolvedGame.id,
@@ -350,7 +355,12 @@ function attachApiMiddleware(middlewares) {
             createdAt: new Date().toISOString()
           });
 
-          db.entries.push(entry);
+          const existingEntryIdx = db.entries.findIndex((e) => e.id === entry.id);
+          if (existingEntryIdx >= 0) {
+            db.entries[existingEntryIdx] = entry;
+          } else {
+            db.entries.push(entry);
+          }
           writeDb(db);
 
           const sameGameEntries = db.entries.filter((e) => e.gameId === entry.gameId);

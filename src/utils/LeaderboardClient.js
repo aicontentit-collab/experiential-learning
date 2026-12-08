@@ -206,15 +206,21 @@ export async function submitPlayerScore(payload) {
       throw new Error(apiRes.data.error || 'Could not submit score');
     }
     const db = readLocalDb();
-    db.entries.push(apiRes.data.entry);
+    const idx = db.entries.findIndex((e) => e.id === apiRes.data.entry?.id);
+    if (idx >= 0) db.entries[idx] = apiRes.data.entry;
+    else db.entries.push(apiRes.data.entry);
     writeLocalDb(db);
     return apiRes.data;
   }
 
   const db = readLocalDb();
   const meta = resolveGameMeta(payload.gameId);
+  const reqId = String(payload.entryId || '').trim();
+  const safeId = /^plr_[a-zA-Z0-9_-]{8,40}$/.test(reqId)
+    ? reqId
+    : `plr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const entry = {
-    id: `plr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    id: safeId,
     name: String(payload.name || '').trim(),
     phone: String(payload.phone || '').replace(/\D/g, '').slice(-10),
     gameId: meta.id,
@@ -229,7 +235,9 @@ export async function submitPlayerScore(payload) {
     inviteCode: String(payload.inviteCode || 'DIRECT').trim().toUpperCase() || 'DIRECT',
     createdAt: new Date().toISOString()
   };
-  db.entries.push(entry);
+  const existingIdx = db.entries.findIndex((e) => e.id === entry.id);
+  if (existingIdx >= 0) db.entries[existingIdx] = entry;
+  else db.entries.push(entry);
   writeLocalDb(db);
 
   const sameGame = db.entries.filter((e) => (e.gameId || 'eyewear-entrepreneur') === meta.id);

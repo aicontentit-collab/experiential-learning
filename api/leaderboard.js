@@ -137,8 +137,13 @@ export async function POST(request) {
       }
     }
 
+    const requestedId = String(body.entryId || '').trim();
+    const safeEntryId = /^plr_[a-zA-Z0-9_-]{8,40}$/.test(requestedId)
+      ? requestedId
+      : `plr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
     const entry = await saveEntry({
-      id: `plr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      id: safeEntryId,
       name,
       phone,
       gameId: resolvedGame.id,
@@ -160,7 +165,10 @@ export async function POST(request) {
     });
 
     const allEntries = await listEntries();
-    if (!allEntries.some((e) => e.id === entry.id)) {
+    const existingIdx = allEntries.findIndex((e) => e.id === entry.id);
+    if (existingIdx >= 0) {
+      allEntries[existingIdx] = entry;
+    } else {
       allEntries.push(entry);
     }
 
