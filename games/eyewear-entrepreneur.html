@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Optic Emporium — The Eyewear Entrepreneur</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- 3-Layer Depth-Composited Store World + Clickable Shelves + Wall Chart -->
+      <div id="store-stage" class="store-stage"></div>
+
+      <!-- Full-Environment First-Person Customer POV Overlay -->
+      <div id="pov-overlay" class="pov-overlay hidden"></div>
+
+      <!-- Floating Coins / XP / Streak Popups -->
+      <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+
+      <div class="hud-shell">
+        <!-- Gamified Top HUD -->
+        <header class="top-bar">
+          <div class="top-left-cluster">
+            <div class="brand-level-pill">
+              <div class="brand-row">
+                <span class="brand-dot" aria-hidden="true">◎</span>
+                <span class="brand-name">Optic Emporium</span>
+                <span class="level-tag" id="stat-level">Lv.1</span>
+              </div>
+              <div class="xp-track" title="Shop XP">
+                <div class="xp-fill" id="xp-bar" style="width: 15%"></div>
+              </div>
+            </div>
+
+            <div class="metric-pill cash-pill" id="cash-pill">
+              <span class="metric-label">STORE CASH</span>
+              <strong class="metric-val teal" id="stat-cash">₹500</strong>
+            </div>
+
+            <div class="metric-pill">
+              <span class="metric-label">REPUTATION</span>
+              <div class="sat-meter-row">
+                <div class="sat-track">
+                  <div class="sat-fill" id="sat-bar" style="width: 80%"></div>
+                </div>
+                <strong class="metric-val" id="stat-sat">80%</strong>
+              </div>
+            </div>
+
+            <div class="metric-pill streak-pill hidden" id="streak-pill">
+              <span class="metric-label">STREAK</span>
+              <strong class="metric-val flame" id="stat-streak">🔥 ×2</strong>
+            </div>
+
+            <div class="metric-pill">
+              <span class="metric-label">SHIFT QUEUE</span>
+              <div class="queue-row" id="queue-pips"></div>
+            </div>
+          </div>
+
+          <div class="top-right-cluster">
+            <a class="nav-btn portal-back-btn" href="/" style="text-decoration:none;">🏠 Portal</a>
+            <button class="nav-btn" id="btn-eye-guide">👁️ Eye Lab</button>
+            <button class="nav-btn" id="btn-dashboard">📊 Ledger</button>
+            <button class="nav-btn upgrade-btn" id="btn-upgrades">
+              🏪 Upgrades <span class="notif-badge" id="upgrade-badge">!</span>
+            </button>
+            <button class="nav-btn" id="btn-sound">🔊</button>
+          </div>
+        </header>
+
+        <!-- Bottom-Right Sleek Counter Action Tray (no bulky side dashboard!) -->
+        <div class="workspace-row">
+          <div class="left-spacer"></div>
+          <main class="right-counter-dock">
+            <section class="counter-tray-shell" id="workstation-panel"></section>
+          </main>
+        </div>
+      </div>
+
+      <!-- Game Modals -->
+      <div class="modal-backdrop hidden" id="modal-backdrop">
+        <div class="cream-card modal-box" id="modal-box" role="dialog" aria-modal="true"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

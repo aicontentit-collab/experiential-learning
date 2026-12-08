@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Unit Economics &amp; Pricing Lab — Optics Learning Portal</title>
+  </head>
+  <body class="econ-body">
+    <div class="econ-shell">
+      <header class="econ-header">
+        <div class="econ-brand">
+          <span class="econ-badge">Business &amp; Maths Lab</span>
+          <h1>📊 Eyewear Unit Economics &amp; Break-Even Lab</h1>
+        </div>
+        <a class="portal-link-btn" href="/">← Back to Portal</a>
+      </header>
+
+      <main class="econ-grid">
+        <section class="econ-card controls-card">
+          <h2>Store Inputs &amp; Costs</h2>
+
+          <div class="econ-slider">
+            <div class="econ-row"><span>Lens Procurement Cost</span><strong id="out-lens">₹200</strong></div>
+            <input type="range" id="in-lens" min="120" max="320" step="10" value="200" />
+          </div>
+
+          <div class="econ-slider">
+            <div class="econ-row"><span>Frame Cost</span><strong id="out-frame">₹40</strong></div>
+            <input type="range" id="in-frame" min="0" max="150" step="10" value="40" />
+          </div>
+
+          <div class="econ-slider">
+            <div class="econ-row"><span>Selling Price per Pair</span><strong id="out-price">₹380</strong></div>
+            <input type="range" id="in-price" min="180" max="750" step="10" value="380" />
+          </div>
+
+          <div class="econ-slider">
+            <div class="econ-row"><span>Monthly Fixed Rent &amp; Staff</span><strong id="out-fixed">₹12,000</strong></div>
+            <input type="range" id="in-fixed" min="4000" max="35000" step="1000" value="12000" />
+          </div>
+
+          <div class="econ-slider">
+            <div class="econ-row"><span>Pairs Sold per Day</span><strong id="out-daily">6 / day</strong></div>
+            <input type="range" id="in-daily" min="1" max="25" step="1" value="6" />
+          </div>
+
+          <div class="econ-insight" id="econ-insight"></div>
+        </section>
+
+        <section class="econ-card output-card">
+          <h2>Live Financial Dashboard (30-Day Month)</h2>
+
+          <div class="kpi-grid">
+            <div class="kpi-tile">
+              <span>Unit Profit (Margin)</span>
+              <strong id="kpi-unit">+₹140</strong>
+              <small id="kpi-margin">37% gross margin</small>
+            </div>
+            <div class="kpi-tile">
+              <span>Break-Even Volume</span>
+              <strong id="kpi-breakeven">86 pairs</strong>
+              <small id="kpi-be-daily">~3 pairs / day</small>
+            </div>
+            <div class="kpi-tile">
+              <span>Monthly Net Profit</span>
+              <strong id="kpi-net">+₹13,200</strong>
+              <small id="kpi-rev">Revenue ₹68,400</small>
+            </div>
+          </div>
+
+          <div class="chart-wrap">
+            <h3>Break-Even Revenue vs. Total Cost Curve</h3>
+            <canvas id="breakeven-canvas" width="560" height="250"></canvas>
+          </div>
+
+          <div class="formula-strip">
+            <strong>Key Formulas:</strong>
+            <span>Unit Profit = Selling Price − (Lens + Frame Cost)</span>
+            <span>Break-Even Units = Fixed Monthly Costs ÷ Unit Profit</span>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/src/sims/unit-economics.js"></script>
+  </body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Human Eye Model — Optics Learning Portal</title>
+  </head>
+  <body>
+    <div class="sim-app">
+      <canvas id="sim-canvas"></canvas>
+      <svg id="labels-svg" class="labels-svg"></svg>
+      <div id="labels-layer" class="labels-layer"></div>
+
+      <div class="sim-hud">
+        <header class="sim-top-bar">
+          <div class="sim-brand">
+            <span class="sim-brand-badge">Interactive 3D</span>
+            <h1>👁️ 3D Human Eye Explorer</h1>
+          </div>
+
+          <div class="top-right-actions">
+            <button class="labels-toggle-btn" id="btn-labels" type="button">🏷️ Labels: OFF</button>
+            <button class="labels-toggle-btn" id="btn-reset" type="button">↺ Reset View</button>
+            <a class="portal-link-btn" href="/">← Back to Portal</a>
+          </div>
+        </header>
+
+        <div class="sim-workspace">
+          <div class="flow-bar" role="tablist" aria-label="Eye exploration stages">
+            <button class="flow-step-btn active" data-stage="explore" type="button">
+              <span class="flow-step-num">1</span> Explore Eye
+            </button>
+            <button class="flow-step-btn" data-stage="cutaway" type="button">
+              <span class="flow-step-num">2</span> Eye Cutaway
+            </button>
+            <button class="flow-step-btn" data-stage="full" type="button">
+              <span class="flow-step-num">3</span> Full Eye
+            </button>
+            <button class="flow-step-btn" data-stage="animate" type="button">
+              <span class="flow-step-num">4</span> Vision Animation
+            </button>
+          </div>
+
+          <aside class="light-panel sim-side-panel">
+            <div class="inspector-box" id="inspector-box">
+              <strong>Step 1 · Explore the Human Eye</strong>
+              <p>Observe the clear Cornea, colored Iris, Pupil, white Sclera, muscles, and Optic Nerve. Drag to orbit or click any structure.</p>
+            </div>
+
+            <div id="cond-section" style="display: none;">
+              <div class="panel-label">Light Focus Condition</div>
+              <div class="chip-grid" style="margin-top:6px;">
+                <button class="sim-chip active" data-cond="normal" type="button">Normal</button>
+                <button class="sim-chip" data-cond="myopia" type="button">Myopia</button>
+                <button class="sim-chip" data-cond="hyperopia" type="button">Hypermetropia</button>
+              </div>
+            </div>
+
+            <button class="flow-next-btn" id="btn-next-stage" type="button">
+              Next: Eye Cutaway →
+            </button>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/sims/eye-explorer.js"></script>
+  </body>
+</html>

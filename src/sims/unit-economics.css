@@ -1,0 +1,210 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body.econ-body {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #f8f1e5 0%, #efe2cf 100%);
+  color: #1e293b;
+  font-family: -apple-system, BlinkMacSystemFont, 'Nunito', 'Inter', 'Segoe UI', sans-serif;
+}
+
+.econ-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px 22px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.econ-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.econ-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.econ-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: #e6f6f4;
+  color: #0f766e;
+  border: 1.5px solid #99f6e4;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.econ-brand h1 {
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.portal-link-btn {
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #0f766e;
+  border: 2px solid #5eead4;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.econ-grid {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.econ-card {
+  background: rgba(255, 252, 245, 0.96);
+  border: 2px solid #dcd0bc;
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: 0 12px 28px rgba(45, 32, 16, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.econ-card h2 {
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.econ-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.econ-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.econ-row strong {
+  color: #0f766e;
+}
+
+.econ-slider input[type='range'] {
+  width: 100%;
+  accent-color: #0f766e;
+  cursor: pointer;
+}
+
+.econ-insight {
+  padding: 10px 12px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.econ-insight.good {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1.5px solid #86efac;
+}
+
+.econ-insight.warn {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1.5px solid #fcd34d;
+}
+
+.econ-insight.bad {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1.5px solid #fca5a5;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.kpi-tile {
+  background: #ffffff;
+  border: 1.5px solid #dcd0bc;
+  border-radius: 12px;
+  padding: 10px 12px;
+  text-align: center;
+}
+
+.kpi-tile span {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #64748b;
+}
+
+.kpi-tile strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 900;
+  margin: 2px 0;
+}
+
+.kpi-tile small {
+  font-size: 11px;
+  color: #475569;
+}
+
+.chart-wrap {
+  background: #ffffff;
+  border: 1.5px solid #dcd0bc;
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.chart-wrap h3 {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #475569;
+  margin-bottom: 8px;
+}
+
+.chart-wrap canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.formula-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11.5px;
+  background: #f6efe2;
+  border: 1.5px solid #dcd0bc;
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: #334155;
+}
+
+@media (max-width: 900px) {
+  .econ-grid {
+    grid-template-columns: 1fr;
+  }
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}

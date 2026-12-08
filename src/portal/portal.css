@@ -1,0 +1,349 @@
+:root {
+  --bg-top: #faf3e8;
+  --bg-bottom: #ecdec9;
+  --card-bg: rgba(255, 252, 246, 0.96);
+  --border: #d9c8ae;
+  --ink: #1e293b;
+  --muted: #5b6778;
+  --teal: #0f766e;
+  --teal-soft: #e6f6f4;
+  --amber: #d97706;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, 'Nunito', 'Inter', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.portal-page {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 24px 24px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.portal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.portal-brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.brand-emblem {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #0f766e, #0d9488);
+  color: #ffffff;
+  font-size: 24px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 18px rgba(15, 118, 110, 0.28);
+}
+
+.portal-brand h1 {
+  font-size: 22px;
+  font-weight: 900;
+  color: #1e293b;
+}
+
+.portal-brand p {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.portal-stats-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stat-pill {
+  background: var(--card-bg);
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #334155;
+}
+
+/* Learning Pathway Bar */
+.pathway-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--card-bg);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 11px 15px;
+  box-shadow: 0 8px 20px rgba(45, 32, 16, 0.08);
+}
+
+.pathway-label {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-right: 4px;
+}
+
+.path-step {
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+  background: #f5ede0;
+  border: 1.5px solid var(--border);
+  padding: 5px 11px;
+  border-radius: 999px;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.path-step:hover {
+  border-color: var(--teal);
+  transform: translateY(-1px);
+}
+
+.path-step.featured {
+  background: var(--teal);
+  border-color: #0d5c56;
+  color: #ffffff;
+}
+
+.path-arrow {
+  font-size: 12px;
+  font-weight: 800;
+  color: #94a3b8;
+}
+
+/* Filters */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-tab {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  background: var(--card-bg);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.filter-tab:hover {
+  border-color: var(--teal);
+  color: var(--ink);
+}
+
+.filter-tab.active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #ffffff;
+}
+
+/* Catalog Grid */
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+.app-card {
+  background: var(--card-bg);
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 12px 26px rgba(45, 32, 16, 0.1);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.app-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--teal);
+  box-shadow: 0 18px 34px rgba(15, 118, 110, 0.16);
+}
+
+.app-card.featured-card {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  border-color: #0f766e;
+}
+
+.card-thumb {
+  position: relative;
+  min-height: 195px;
+  background-size: cover;
+  background-position: center bottom;
+  overflow: hidden;
+}
+
+.featured-card .card-thumb {
+  min-height: 295px;
+}
+
+.light-thumb {
+  background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f7f1e7 65%, #ede1cf 100%);
+  display: grid;
+  place-items: center;
+  border-bottom: 1.5px solid var(--border);
+}
+
+.light-thumb-svg {
+  width: 100%;
+  height: 190px;
+  display: block;
+}
+
+.card-badge.light-badge {
+  background: #ffffff;
+  color: #0f766e;
+  border: 1.5px solid #99f6e4;
+}
+
+.thumb-avatar {
+  position: absolute;
+  right: 14px;
+  bottom: 0;
+  width: 165px;
+  height: 165px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.25));
+}
+
+.card-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  background: rgba(15, 23, 42, 0.84);
+  color: #e2e8f0;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.card-badge.final {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.card-body {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-subject {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--teal);
+}
+
+.card-body h2 {
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.featured-card .card-body h2 {
+  font-size: 22px;
+}
+
+.card-body p {
+  font-size: 13px;
+  line-height: 1.48;
+  color: #475569;
+  flex: 1;
+}
+
+.outcome-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.outcome-pills span {
+  font-size: 11px;
+  font-weight: 700;
+  background: #f5ede0;
+  border: 1px solid var(--border);
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: #334155;
+}
+
+.launch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 2px solid var(--teal);
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 800;
+  margin-top: 4px;
+  transition: all 0.15s ease;
+}
+
+.launch-btn:hover {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+.launch-btn.primary {
+  background: linear-gradient(135deg, #0f766e, #0d9488);
+  color: #ffffff;
+  border-color: #0d5c56;
+  box-shadow: 0 6px 16px rgba(15, 118, 110, 0.25);
+}
+
+.launch-btn.primary:hover {
+  filter: brightness(1.06);
+}
+
+@media (max-width: 960px) {
+  .catalog-grid {
+    grid-template-columns: 1fr;
+  }
+  .app-card.featured-card {
+    grid-column: span 1;
+    grid-template-columns: 1fr;
+  }
+}

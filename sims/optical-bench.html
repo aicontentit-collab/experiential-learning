@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Optical Ray Bench — Optics Learning Portal</title>
+  </head>
+  <body>
+    <div class="sim-app">
+      <canvas id="sim-canvas"></canvas>
+
+      <div class="sim-hud">
+        <header class="sim-top-bar">
+          <div class="sim-brand">
+            <span class="sim-brand-badge">3D Physics Lab</span>
+            <h1>🔬 3D Optical Ray Bench</h1>
+          </div>
+          <a class="portal-link-btn" href="/">← Back to Portal</a>
+        </header>
+
+        <div class="sim-workspace">
+          <div class="hint-caption">Drag to orbit · Inspect 3D Concave (−) vs Convex (+) lens thickness &amp; light rays</div>
+
+          <aside class="glass-panel sim-side-panel">
+            <div>
+              <div class="panel-label">Eye Condition Preset</div>
+              <div class="chip-grid" style="margin-top:6px;">
+                <button class="sim-chip active" data-rx="myopia2">Myopia (−2.0 D)</button>
+                <button class="sim-chip" data-rx="myopia4">High Myopia (−4.0 D)</button>
+                <button class="sim-chip" data-rx="hyper2">Hypermetropia (+2.0 D)</button>
+                <button class="sim-chip" data-rx="hyper3">Hypermetropia (+3.0 D)</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="panel-label">Corrective Lens Mount</div>
+              <div class="chip-grid" style="margin-top:6px;">
+                <button class="sim-chip active" id="btn-lens-on">Lens Mounted</button>
+                <button class="sim-chip" id="btn-lens-off">Uncorrected Eye</button>
+              </div>
+            </div>
+
+            <div class="slider-block">
+              <div class="slider-head">
+                <span>Trial Lens Power (Diopters)</span>
+                <strong id="val-power">0.0 D</strong>
+              </div>
+              <input type="range" id="slider-power" min="-4" max="4" step="0.5" value="0" />
+            </div>
+
+            <div>
+              <div class="panel-label">Refractive Index &amp; Thickness</div>
+              <div class="chip-grid" style="margin-top:6px;">
+                <button class="sim-chip active" data-ior="1.50">Standard 1.50</button>
+                <button class="sim-chip" data-ior="1.67">High-Index Slim 1.67</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="panel-label">Lens Coating</div>
+              <div class="chip-grid" style="margin-top:6px;">
+                <button class="sim-chip active" data-coat="ar">Anti-Reflective</button>
+                <button class="sim-chip" data-coat="bluelight">Blue-Light Filter</button>
+                <button class="sim-chip" data-coat="photochromic">Photochromic</button>
+              </div>
+            </div>
+
+            <div class="status-banner" id="bench-status">
+              Slide Trial Lens Power toward −2.0 D to focus the 3D light rays onto the retina!
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/sims/optical-bench.js"></script>
+  </body>
+</html>

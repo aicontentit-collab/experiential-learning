@@ -1,0 +1,19 @@
+{
+  "name": "scrren2docs",
+  "version": "1.0.0",
+  "description": "An interactive 3D realistic eye-optics simulation game flowing through **Biology → Physics → Game → Maths → Entrepreneurship**.",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.187.0",
+    "vite": "^8.4.1"
+  }
+}

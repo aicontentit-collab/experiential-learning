@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Optics &amp; Entrepreneurship — Interactive Games &amp; Simulations Portal</title>
+  </head>
+  <body>
+    <div class="portal-page">
+      <header class="portal-header">
+        <div class="portal-brand">
+          <div class="brand-emblem" aria-hidden="true">◎</div>
+          <div>
+            <h1>Optics &amp; Entrepreneurship Portal</h1>
+            <p>Interactive Science, 3D Models &amp; Business Games • Grades 5–8</p>
+          </div>
+        </div>
+
+        <div class="portal-stats-row">
+          <span class="stat-pill">🎮 1 Final Business Game</span>
+          <span class="stat-pill">👁️ 1 3D Eye Model</span>
+          <span class="stat-pill">📊 1 Economics Lab</span>
+        </div>
+      </header>
+
+      <!-- Learning Session Pathway -->
+      <section class="pathway-bar" aria-label="Recommended Learning Sequence">
+        <span class="pathway-label">LEARNING PATH:</span>
+        <a class="path-step" href="/sims/eye-explorer.html">1. 3D Human Eye Model</a>
+        <span class="path-arrow">→</span>
+        <a class="path-step featured" href="/games/eyewear-entrepreneur.html">2. Eyewear Entrepreneur (Final Game)</a>
+        <span class="path-arrow">→</span>
+        <a class="path-step" href="/sims/unit-economics.html">3. Unit Economics Lab</a>
+      </section>
+
+      <!-- Category Filters -->
+      <div class="filter-bar" id="filter-bar">
+        <button class="filter-tab active" data-cat="all">All Apps (3)</button>
+        <button class="filter-tab" data-cat="game">Business Games</button>
+        <button class="filter-tab" data-cat="sim3d">3D Model</button>
+        <button class="filter-tab" data-cat="maths">Maths &amp; Economics</button>
+      </div>
+
+      <!-- Featured & Catalog Grid -->
+      <main class="catalog-grid" id="catalog-grid"></main>
+    </div>
+
+    <script type="module" src="/src/portal/portal.js"></script>
+  </body>
+</html>
