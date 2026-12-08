@@ -5,32 +5,42 @@ function renderFittedGlassesSVG(frame, applyCoating, anchor, popIn) {
   const stroke = frame.color || '#0f766e';
   const fillUrl = 'url(#lensShine)';
   const shape = frame.shape || 'wayfarer';
+  const leftPct = anchor.leftPct ?? 50.0;
 
+  // All 4 frame styles share exact optical lens centers at (28, 22) and (92, 22) in viewBox 0..120 x 0..44
   let rims = '';
   if (shape === 'round') {
     rims = `
-      <circle cx="27" cy="22" r="19" fill="${fillUrl}" stroke="${stroke}" stroke-width="5.2"/>
-      <circle cx="93" cy="22" r="19" fill="${fillUrl}" stroke="${stroke}" stroke-width="5.2"/>
-      <path d="M 46,20 Q 60,15 74,20" fill="none" stroke="${stroke}" stroke-width="4.6" stroke-linecap="round"/>
+      <line x1="2" y1="18" x2="9.5" y2="19" stroke="${stroke}" stroke-width="4.4" stroke-linecap="round"/>
+      <line x1="110.5" y1="19" x2="118" y2="18" stroke="${stroke}" stroke-width="4.4" stroke-linecap="round"/>
+      <circle cx="28" cy="22" r="18.2" fill="${fillUrl}" stroke="${stroke}" stroke-width="5"/>
+      <circle cx="92" cy="22" r="18.2" fill="${fillUrl}" stroke="${stroke}" stroke-width="5"/>
+      <path d="M 46.2,20 Q 60,14.5 73.8,20" fill="none" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round"/>
     `;
   } else if (shape === 'cateye') {
     rims = `
-      <path d="M 3,10 Q 27,13 50,15 Q 48,38 26,38 Q 7,38 3,10 Z" fill="${fillUrl}" stroke="${stroke}" stroke-width="5"/>
-      <path d="M 117,10 Q 93,13 70,15 Q 72,38 94,38 Q 113,38 117,10 Z" fill="${fillUrl}" stroke="${stroke}" stroke-width="5"/>
-      <path d="M 50,16 Q 60,12 70,16" fill="none" stroke="${stroke}" stroke-width="4.6" stroke-linecap="round"/>
+      <line x1="1.5" y1="13" x2="5" y2="13" stroke="${stroke}" stroke-width="4.4" stroke-linecap="round"/>
+      <line x1="115" y1="13" x2="118.5" y2="13" stroke="${stroke}" stroke-width="4.4" stroke-linecap="round"/>
+      <path d="M 4.5,8 Q 28,10.5 49.5,15 Q 47.5,36.5 27.5,36.5 Q 8.5,36.5 4.5,8 Z" fill="${fillUrl}" stroke="${stroke}" stroke-width="4.9"/>
+      <path d="M 115.5,8 Q 92,10.5 70.5,15 Q 72.5,36.5 92.5,36.5 Q 111.5,36.5 115.5,8 Z" fill="${fillUrl}" stroke="${stroke}" stroke-width="4.9"/>
+      <path d="M 49.5,16.5 Q 60,12.5 70.5,16.5" fill="none" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round"/>
     `;
   } else if (shape === 'square') {
     rims = `
-      <rect x="4" y="6" width="46" height="32" rx="5" fill="${fillUrl}" stroke="${stroke}" stroke-width="5.2"/>
-      <rect x="70" y="6" width="46" height="32" rx="5" fill="${fillUrl}" stroke="${stroke}" stroke-width="5.2"/>
-      <line x1="50" y1="16" x2="70" y2="16" stroke="${stroke}" stroke-width="4.8" stroke-linecap="round"/>
+      <line x1="2" y1="15" x2="6" y2="15" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="114" y1="15" x2="118" y2="15" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round"/>
+      <rect x="6" y="6.5" width="44" height="31" rx="5.5" fill="${fillUrl}" stroke="${stroke}" stroke-width="5"/>
+      <rect x="70" y="6.5" width="44" height="31" rx="5.5" fill="${fillUrl}" stroke="${stroke}" stroke-width="5"/>
+      <path d="M 50,17 Q 60,13.5 70,17" fill="none" stroke="${stroke}" stroke-width="4.6" stroke-linecap="round"/>
     `;
   } else {
     // Classic Wayfarer
     rims = `
-      <rect x="4" y="6" width="46" height="32" rx="10" fill="${fillUrl}" stroke="${stroke}" stroke-width="5.2"/>
-      <rect x="70" y="6" width="46" height="32" rx="10" fill="${fillUrl}" stroke="${stroke}" stroke-width="5.2"/>
-      <path d="M 50,18 Q 60,13 70,18" fill="none" stroke="${stroke}" stroke-width="4.8" stroke-linecap="round"/>
+      <line x1="2" y1="15" x2="6" y2="15" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="114" y1="15" x2="118" y2="15" stroke="${stroke}" stroke-width="4.5" stroke-linecap="round"/>
+      <rect x="6" y="6.5" width="44" height="31" rx="9.5" fill="${fillUrl}" stroke="${stroke}" stroke-width="5"/>
+      <rect x="70" y="6.5" width="44" height="31" rx="9.5" fill="${fillUrl}" stroke="${stroke}" stroke-width="5"/>
+      <path d="M 50,17.5 Q 60,13 70,17.5" fill="none" stroke="${stroke}" stroke-width="4.6" stroke-linecap="round"/>
     `;
   }
 
@@ -38,17 +48,17 @@ function renderFittedGlassesSVG(frame, applyCoating, anchor, popIn) {
     <svg
       class="fitted-glasses-overlay ${popIn ? 'pop-in' : ''}"
       viewBox="0 0 120 44"
-      style="top:${anchor.topPct}%; width:${anchor.widthPct}%;"
+      style="left:${leftPct}%; top:${anchor.topPct}%; width:${anchor.widthPct}%;"
     >
       <defs>
         <linearGradient id="lensShine" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${applyCoating ? '#7dd3fc' : '#e0f2fe'}" stop-opacity="0.52"/>
-          <stop offset="100%" stop-color="#ffffff" stop-opacity="0.18"/>
+          <stop offset="0%" stop-color="${applyCoating ? '#7dd3fc' : '#e0f2fe'}" stop-opacity="0.46"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0.14"/>
         </linearGradient>
       </defs>
       ${rims}
-      <line x1="14" y1="14" x2="25" y2="11" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.86"/>
-      <line x1="80" y1="14" x2="91" y2="11" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" opacity="0.86"/>
+      <line x1="15" y1="14" x2="25" y2="11" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" opacity="0.82"/>
+      <line x1="79" y1="14" x2="89" y2="11" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" opacity="0.82"/>
     </svg>
   `;
 }
@@ -221,7 +231,7 @@ export class StoreStage {
       });
     });
 
-    const snellenBtn = this.root.getElementById ? null : this.root.querySelector('#btn-wall-snellen');
+    const snellenBtn = this.root.querySelector('#btn-wall-snellen');
     if (snellenBtn && this.onClickSnellen) {
       snellenBtn.addEventListener('click', () => this.onClickSnellen());
     }

@@ -193,23 +193,35 @@ function updateProjectedLabels() {
     dx /= dist;
     dy /= dist;
 
-    let lx = sx + dx * 96;
-    let ly = sy + dy * 72;
+    const isMobile = w <= 820;
+    const spreadX = isMobile ? 52 : 96;
+    const spreadY = isMobile ? 44 : 72;
 
-    if (live.side === 'left') lx = Math.min(lx, cx - 175);
-    else if (live.side === 'right') lx = Math.max(lx, cx + 175);
-    else if (live.side === 'top') ly = Math.min(ly, cy - 165);
-    else if (live.side === 'bottom') ly = Math.max(ly, cy + 165);
+    let lx = sx + dx * spreadX;
+    let ly = sy + dy * spreadY;
 
-    // Keep within viewport margins away from top bar and side panel
-    lx = THREE.MathUtils.clamp(lx, 95, w - 350);
-    ly = THREE.MathUtils.clamp(ly, 92, h - 105);
+    if (!isMobile) {
+      if (live.side === 'left') lx = Math.min(lx, cx - 175);
+      else if (live.side === 'right') lx = Math.max(lx, cx + 175);
+      else if (live.side === 'top') ly = Math.min(ly, cy - 165);
+      else if (live.side === 'bottom') ly = Math.max(ly, cy + 165);
+    }
+
+    const minX = isMobile ? 62 : 95;
+    const maxX = isMobile ? Math.max(minX + 20, w - 62) : Math.max(200, w - 350);
+    const minY = isMobile ? 96 : 92;
+    const maxY = isMobile ? Math.max(minY + 40, h - 255) : h - 105;
+
+    // Keep within viewport margins away from top bar and side/bottom panel
+    lx = THREE.MathUtils.clamp(lx, minX, maxX);
+    ly = THREE.MathUtils.clamp(ly, minY, maxY);
 
     const bucket = lx < cx ? placedY.left : placedY.right;
+    const minGap = isMobile ? 36 : 46;
     for (const prevY of bucket) {
-      if (Math.abs(ly - prevY) < 46) {
-        ly = prevY + (ly >= prevY ? 48 : -48);
-        ly = THREE.MathUtils.clamp(ly, 92, h - 105);
+      if (Math.abs(ly - prevY) < minGap) {
+        ly = prevY + (ly >= prevY ? minGap + 2 : -(minGap + 2));
+        ly = THREE.MathUtils.clamp(ly, minY, maxY);
       }
     }
     bucket.push(ly);

@@ -1,0 +1,201 @@
+const LOCAL_DB_KEY = 'exp_learning_local_db_v1';
+
+const DEFAULT_INVITES = [
+  {
+    code: 'SEED2026',
+    title: 'Seedstone Optics & Entrepreneurship Challenge',
+    createdAt: new Date().toISOString()
+  }
+];
+
+function readLocalDb() {
+  try {
+    const raw = localStorage.getItem(LOCAL_DB_KEY);
+    if (!raw) return { invites: [...DEFAULT_INVITES], entries: [] };
+    const parsed = JSON.parse(raw);
+    return {
+      invites: Array.isArray(parsed.invites) && parsed.invites.length ? parsed.invites : [...DEFAULT_INVITES],
+      entries: Array.isArray(parsed.entries) ? parsed.entries : []
+    };
+  } catch {
+    return { invites: [...DEFAULT_INVITES], entries: [] };
+  }
+}
+
+function writeLocalDb(db) {
+  try {
+    localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(db));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+async function tryJsonFetch(url, options) {
+  try {
+    const res = await fetch(url, options);
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) {
+      return null; // Fallback cleanly when static dev server hasn't reloaded API plugin
+    }
+    const data = await res.json();
+    return { res, data };
+  } catch {
+    return null;
+  }
+}
+
+export function getActiveInviteCode() {
+  const params = new URLSearchParams(window.location.search);
+  const code = (params.get('invite') || params.get('session') || '').trim().toUpperCase();
+  if (code) {
+    try {
+      sessionStorage.setItem('active_invite_code', code);
+    } catch {
+      // ignore
+    }
+    return code;
+  }
+  try {
+    return sessionStorage.getItem('active_invite_code') || '';
+  } catch {
+    return '';
+  }
+}
+
+export async function fetchLeaderboard(inviteCode = '') {
+  const qs = inviteCode ? `?invite=${encodeURIComponent(inviteCode)}` : '';
+  const apiRes = await tryJsonFetch(`/api/leaderboard${qs}`);
+  if (apiRes) {
+    if (!apiRes.res.ok || !apiRes.data.ok) {
+      throw new Error(apiRes.data.error || 'Unable to load leaderboard');
+    }
+    return apiRes.data;
+  }
+
+  const db = readLocalDb();
+  const filter = inviteCode.trim().toUpperCase();
+  const sorted = [...db.entries].sort((a, b) => b.score - a.score || (b.netProfit || 0) - (a.netProfit || 0));
+  const filtered =
+    filter && filter !== 'ALL'
+      ? sorted.filter((e) => (e.inviteCode || 'DIRECT').toUpperCase() === filter)
+      : sorted;
+  const ranked = filtered.map((e, i) => ({ ...e, rank: i + 1 }));
+  const totalPlayers = ranked.length;
+  return {
+    ok: true,
+    entries: ranked,
+    invites: db.invites,
+    stats: {
+      totalPlayers,
+      highestScore: totalPlayers > 0 ? ranked[0].score : 0,
+      avgScore: totalPlayers > 0 ? Math.round(ranked.reduce((s, e) => s + e.score, 0) / totalPlayers) : 0,
+      activeLinks: db.invites.length
+    }
+  };
+}
+
+export async function submitPlayerScore(payload) {
+  const apiRes = await tryJsonFetch('/api/leaderboard', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+
+  if (apiRes) {
+    if (!apiRes.res.ok || !apiRes.data.ok) {
+      throw new Error(apiRes.data.error || 'Could not submit score');
+    }
+    const db = readLocalDb();
+    db.entries.push(apiRes.data.entry);
+    writeLocalDb(db);
+    return apiRes.data;
+  }
+
+  const db = readLocalDb();
+  const entry = {
+    id: `plr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    name: String(payload.name || '').trim(),
+    phone: String(payload.phone || '').replace(/\D/g, '').slice(-10),
+    score: Math.max(0, Math.round(Number(payload.score) || 0)),
+    accuracyPct: Math.round(Number(payload.accuracyPct) || 0),
+    reputationPct: Math.round(Number(payload.reputationPct) || 0),
+    netProfit: Math.round(Number(payload.netProfit) || 0),
+    customersServed: Math.round(Number(payload.customersServed) || 0),
+    level: Math.round(Number(payload.level) || 1),
+    inviteCode: String(payload.inviteCode || 'DIRECT').trim().toUpperCase() || 'DIRECT',
+    createdAt: new Date().toISOString()
+  };
+  db.entries.push(entry);
+  writeLocalDb(db);
+
+  const sorted = [...db.entries].sort((a, b) => b.score - a.score || (b.netProfit || 0) - (a.netProfit || 0));
+  const rank = sorted.findIndex((e) => e.id === entry.id) + 1;
+  return {
+    ok: true,
+    entry: { ...entry, rank },
+    rank,
+    totalPlayers: sorted.length,
+    topEntries: sorted.slice(0, 10).map((e, i) => ({ ...e, rank: i + 1 }))
+  };
+}
+
+export async function fetchInvites() {
+  const apiRes = await tryJsonFetch('/api/invites');
+  if (apiRes) {
+    if (!apiRes.res.ok || !apiRes.data.ok) {
+      throw new Error(apiRes.data.error || 'Unable to load invite links');
+    }
+    return apiRes.data.invites || [];
+  }
+
+  const db = readLocalDb();
+  const counts = {};
+  db.entries.forEach((e) => {
+    const c = e.inviteCode || 'DIRECT';
+    counts[c] = (counts[c] || 0) + 1;
+  });
+  return db.invites.map((inv) => ({ ...inv, playsCount: counts[inv.code] || 0 }));
+}
+
+export async function createInviteLink({ title, code }) {
+  const apiRes = await tryJsonFetch('/api/invites', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, code })
+  });
+
+  if (apiRes) {
+    if (!apiRes.res.ok || !apiRes.data.ok) {
+      throw new Error(apiRes.data.error || 'Unable to create invite link');
+    }
+    return apiRes.data.invite;
+  }
+
+  const db = readLocalDb();
+  const cleanCode =
+    String(code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '') ||
+    `SEED-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+  const existing = db.invites.find((i) => i.code === cleanCode);
+  if (existing) return existing;
+  const invite = {
+    code: cleanCode,
+    title: String(title || 'Student Challenge Batch').trim().slice(0, 80),
+    createdAt: new Date().toISOString()
+  };
+  db.invites.unshift(invite);
+  writeLocalDb(db);
+  return invite;
+}
+
+export async function deleteLeaderboardEntry(id) {
+  const apiRes = await tryJsonFetch(`/api/leaderboard?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE'
+  });
+  const db = readLocalDb();
+  db.entries = id === 'ALL' ? [] : db.entries.filter((e) => e.id !== id);
+  writeLocalDb(db);
+  if (apiRes && (!apiRes.res.ok || !apiRes.data.ok)) {
+    throw new Error(apiRes.data.error || 'Unable to delete entry');
+  }
+  return { ok: true };
+}

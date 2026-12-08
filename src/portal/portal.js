@@ -4,6 +4,7 @@ import '@fontsource/nunito/800.css';
 import '@fontsource/nunito/900.css';
 import './portal.css';
 import { getTransparentCharacterSprite } from '../utils/SpriteKeyer.js';
+import { getActiveInviteCode } from '../utils/LeaderboardClient.js';
 
 function eyeModelSVG() {
   return `
@@ -112,11 +113,29 @@ const PORTAL_APPS = [
 ];
 
 function renderCatalog(filterCat = 'all') {
+  const activeInvite = getActiveInviteCode();
+  const inviteBanner = document.getElementById('invite-active-banner');
+  if (inviteBanner) {
+    if (activeInvite) {
+      inviteBanner.classList.remove('hidden');
+      inviteBanner.innerHTML = `
+        <span>🎯 Challenge Invite Active: <strong>${activeInvite}</strong> — Play Optic Emporium &amp; submit your score to the leaderboard!</span>
+        <a class="admin-nav-pill" href="/games/eyewear-entrepreneur.html?invite=${encodeURIComponent(activeInvite)}">Play Now →</a>
+      `;
+    } else {
+      inviteBanner.classList.add('hidden');
+    }
+  }
+
   const grid = document.getElementById('catalog-grid');
   const items = filterCat === 'all' ? PORTAL_APPS : PORTAL_APPS.filter((a) => a.category === filterCat);
 
   grid.innerHTML = items
     .map((app) => {
+      const appHref =
+        activeInvite && app.id === 'eyewear-entrepreneur'
+          ? `${app.href}?invite=${encodeURIComponent(activeInvite)}`
+          : app.href;
       const thumbHTML =
         app.thumbType === 'image'
           ? `
@@ -142,12 +161,22 @@ function renderCatalog(filterCat = 'all') {
             <div class="outcome-pills">
               ${app.outcomes.map((o) => `<span>${o}</span>`).join('')}
             </div>
-            <a class="launch-btn ${app.featured ? 'primary' : ''}" href="${app.href}">${app.cta}</a>
+            <a class="launch-btn ${app.featured ? 'primary' : ''}" href="${appHref}">${app.cta}</a>
           </div>
         </article>
       `;
     })
     .join('');
+
+  document.querySelectorAll('.launch-btn').forEach((link) => {
+    link.addEventListener('click', () => {
+      if (window.innerWidth <= 920 && link.getAttribute('href')?.includes('eyewear-entrepreneur')) {
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      }
+    });
+  });
 
   getTransparentCharacterSprite('/assets/aarav.jpg').then((pngSrc) => {
     const heroImg = document.getElementById('portal-hero-avatar');

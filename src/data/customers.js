@@ -12,7 +12,7 @@ export const CUSTOMERS = [
     role: 'Grade 6 Student',
     portraitUrl: '/assets/aarav.jpg',
     heightPct: 58,
-    glassesAnchor: { topPct: 33.0, widthPct: 26.5 },
+    glassesAnchor: { leftPct: 50.0, topPct: 33.9, widthPct: 21.4 },
     complaint:
       '"Hi! When I sit at the back of my classroom, the chalkboard and distant bus signs look super blurry!"',
     condition: 'Myopia',
@@ -35,7 +35,7 @@ export const CUSTOMERS = [
     role: 'Home Baker & Reader',
     portraitUrl: '/assets/meera.jpg',
     heightPct: 64,
-    glassesAnchor: { topPct: 26.2, widthPct: 22.0 },
+    glassesAnchor: { leftPct: 50.0, topPct: 23.3, widthPct: 19.6 },
     complaint:
       '"Hello dear! I can see street trees outside clearly, but the tiny recipes in my cookbook blur right up close!"',
     condition: 'Hypermetropia',
@@ -58,7 +58,7 @@ export const CUSTOMERS = [
     role: 'Grade 8 Cricketer',
     portraitUrl: '/assets/rohan.jpg',
     heightPct: 63,
-    glassesAnchor: { topPct: 25.5, widthPct: 24.5 },
+    glassesAnchor: { leftPct: 50.0, topPct: 27.5, widthPct: 19.5 },
     complaint:
       '"On the cricket ground, the distant scoreboard and boundary lights smear together! Can you sharpen my distance view?"',
     condition: 'Myopia',
@@ -81,7 +81,7 @@ export const CUSTOMERS = [
     role: 'Science Teacher',
     portraitUrl: '/assets/ananya.jpg',
     heightPct: 65,
-    glassesAnchor: { topPct: 29.0, widthPct: 23.0 },
+    glassesAnchor: { leftPct: 49.8, topPct: 30.5, widthPct: 20.6 },
     complaint:
       '"Reading my students’ lab notebooks at my desk strains my eyes unless I stretch my arms way out!"',
     condition: 'Hypermetropia',
@@ -104,7 +104,7 @@ export const CUSTOMERS = [
     role: 'Robotics Club Lead',
     portraitUrl: '/assets/kabir.jpg',
     heightPct: 62,
-    glassesAnchor: { topPct: 27.5, widthPct: 25.5 },
+    glassesAnchor: { leftPct: 49.9, topPct: 31.8, widthPct: 21.8 },
     complaint:
       '"Across the robotics hall, the projection screen and far bus numbers are super fuzzy! My optometrist gave me −4.0 D."',
     condition: 'Myopia',

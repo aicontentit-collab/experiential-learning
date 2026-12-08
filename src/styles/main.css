@@ -28,7 +28,7 @@ body {
   overflow: hidden;
   background: #eadbc6;
   color: var(--ink);
-  font-family: -apple-system, BlinkMacSystemFont, 'Nunito', 'Inter', 'Segoe UI', sans-serif;
+  font-family: 'Nunito', ui-rounded, 'Arial Rounded MT Bold', sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -242,8 +242,8 @@ body {
 
 .comic-speech-bubble {
   position: absolute;
-  top: 9.5%;
-  left: 44.5%;
+  top: 12.5%;
+  left: 45.5%;
   transform: translateX(-50%);
   width: 310px;
   z-index: 10;
@@ -894,6 +894,12 @@ body {
   overflow: hidden;
 }
 
+.pov-stage-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
 .pov-world-layer {
   position: absolute;
   inset: 0;
@@ -903,11 +909,24 @@ body {
 }
 
 .pov-world-layer.distant-cam {
-  transform-origin: 36% 36%;
+  transform-origin: 50% 38%;
 }
 
 .pov-world-layer.near-cam {
-  transform-origin: 50% 62%;
+  transform-origin: 50% 39%;
+}
+
+/* Shift room horizontally in POV so the E F P T O Z wall chart (at x=39.8%) sits dead-center (50%) behind the centered trial lens with full edge-to-edge coverage */
+.pov-world-layer .pov-centered-scene {
+  top: 0;
+  bottom: 0;
+  left: 63.06%;
+  transform: translateX(-50%);
+  width: 128%;
+  height: 100%;
+  min-width: 128%;
+  min-height: 100%;
+  aspect-ratio: auto;
 }
 
 .pov-wall-chart-hi {
@@ -961,49 +980,61 @@ body {
 .pov-near-book {
   position: absolute;
   left: 50%;
-  top: 46%;
+  top: 39%;
   transform: translate(-50%, -50%);
-  width: min(640px, 72vw);
+  width: min(580px, 66vw);
   z-index: 4;
   background: #fffdf7;
-  border: 4px solid #b45309;
+  border: 3.5px solid #b45309;
   border-radius: 16px;
-  padding: 20px 26px;
+  padding: 18px 24px;
   box-shadow: 0 22px 48px rgba(15, 23, 42, 0.42);
 }
 
 .pov-book-title {
   font-family: Georgia, serif;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 900;
   color: #92400e;
   border-bottom: 2px solid #fde68a;
-  padding-bottom: 8px;
-  margin-bottom: 12px;
+  padding-bottom: 7px;
+  margin-bottom: 10px;
 }
 
 .pov-book-cols {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 18px;
+  gap: 16px;
 }
 
 .pov-book-page p {
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 13.5px;
+  line-height: 1.55;
   color: #1e293b;
-  margin-bottom: 8px;
+  margin-bottom: 7px;
   font-weight: 600;
 }
 
-.pov-goggles-svg {
+.pov-center-lens-wrap {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: 50%;
+  top: 38.5%;
+  transform: translate(-50%, -50%);
+  width: min(430px, 38%);
+  z-index: 5;
   pointer-events: none;
-  opacity: 0.9;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pov-goggles-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  pointer-events: none;
+  opacity: 0.94;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45));
 }
 
 .pov-top-hud {
@@ -1687,36 +1718,689 @@ input[type='range'] {
   display: none !important;
 }
 
-@media (max-width: 1020px) {
+/* Score HUD, Score Submission Form & Revealed Scorecard */
+.score-pill {
+  background: #fff5f6;
+  border-color: #d60b1a;
+}
+
+.metric-val.crimson {
+  color: #d60b1a;
+}
+
+.submit-score-nav-btn {
+  background: #d60b1a;
+  border-color: #9f0712;
+  color: #ffffff;
+}
+
+.submit-score-nav-btn:hover {
+  border-color: #7f050e;
+  filter: brightness(1.06);
+}
+
+.mobile-customer-brief {
+  display: none;
+}
+
+.score-breakdown-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  background: #fff8eb;
+  border: 1.5px solid #f59e0b;
+  font-size: 12px;
+  color: #78350f;
+}
+
+.pre-score-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: #eef3f9;
+  border: 1.5px solid #cbd5e1;
+  font-size: 12.5px;
+  color: #0b2d56;
+}
+
+.score-form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.form-field label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0b2d56;
+}
+
+.form-field input {
+  font-family: inherit;
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 2px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #0f172a;
+  outline: none;
+  transition: border-color 0.14s ease;
+}
+
+.form-field input:focus {
+  border-color: #0b2d56;
+}
+
+.form-error {
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: #fee2e2;
+  border: 1.5px solid #fca5a5;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.submit-score-cta {
+  width: 100%;
+  padding: 13px 18px;
+  font-size: 14.5px;
+  font-weight: 900;
+  background: #d60b1a;
+  border-radius: 13px;
+  box-shadow: 0 6px 16px rgba(214, 11, 26, 0.25);
+}
+
+.submit-modal-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.text-link-btn {
+  background: none;
+  border: none;
+  padding: 4px 2px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #0b2d56;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.text-link-btn.muted {
+  color: #64748b;
+}
+
+.revealed-score-hero {
+  background: linear-gradient(135deg, #0b2d56, #143e73);
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 18px 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.revealed-player-tag {
+  font-size: 12px;
+  font-weight: 800;
+  color: #cbd5e1;
+}
+
+.revealed-big-score {
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1;
+  color: #fde047;
+}
+
+.revealed-big-score small {
+  font-size: 16px;
+  color: #ffffff;
+}
+
+.revealed-rank-pill {
+  display: inline-block;
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: #d60b1a;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.mini-lb-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mini-lb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mini-lb-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1.5px solid var(--border-warm);
+  font-size: 12.5px;
+}
+
+.mini-lb-row.me {
+  background: #fff5f6;
+  border-color: #d60b1a;
+  color: #0b2d56;
+}
+
+.table-scroll-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.wrap-footer {
+  flex-wrap: wrap;
+}
+
+.footer-right-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ==========================================================================
+   AUTO-LANDSCAPE MOBILE MODE & COMPACT LANDSCAPE ALIGNMENT
+   - Portrait phones (<= 920px, orientation: portrait) auto-rotate #app 90deg into horizontal Landscape!
+   - Both Auto-Rotated Portrait and Physical Mobile Landscape (max-height: 560px) share clean non-overlapping Landscape styling.
+   ========================================================================== */
+@media (max-width: 920px) and (orientation: portrait) {
   html,
   body {
-    overflow: auto;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    position: fixed;
+    inset: 0;
+    background: #eadbc6;
   }
+
   #app {
-    height: auto;
-    min-height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 100vw;
+    width: 100dvh;
+    height: 100vw;
+    transform-origin: 0 0;
+    transform: rotate(90deg);
+    overflow: hidden;
   }
-  .top-bar,
+}
+
+@media ((max-width: 920px) and (orientation: portrait)), ((max-height: 560px) and (orientation: landscape)) {
+  /* Fit 100% of store vertical height inside the landscape frame so top never clips off-screen */
+  .store-stage .store-scene-box {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    transform: none;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+
+  .hud-shell {
+    padding: 6px 10px 8px;
+    gap: 6px;
+  }
+
+  .top-bar {
+    gap: 5px;
+  }
+
   .top-left-cluster,
   .top-right-cluster {
-    flex-wrap: wrap;
+    gap: 4px;
   }
-  .hud-shell {
-    position: relative;
+
+  .brand-level-pill {
+    padding: 3px 8px;
+    border-radius: 10px;
   }
+
+  .brand-row {
+    font-size: 11px;
+    gap: 5px;
+  }
+
+  .level-tag {
+    font-size: 8.5px;
+    padding: 1px 5px;
+  }
+
+  .xp-track {
+    height: 3.5px;
+    margin-top: 2px;
+  }
+
+  .metric-pill {
+    padding: 3px 7px;
+    border-radius: 9px;
+  }
+
+  .metric-label {
+    font-size: 7px;
+  }
+
+  .metric-val {
+    font-size: 11px;
+  }
+
+  .sat-track {
+    width: 34px;
+    height: 6px;
+  }
+
+  .q-pip {
+    width: 8px;
+    height: 8px;
+  }
+
+  .nav-btn {
+    padding: 4px 8px;
+    font-size: 10.5px;
+    border-radius: 9px;
+  }
+
+  .nav-lbl {
+    display: none;
+  }
+
+  /* Speech bubble sits cleanly below the 34px top bar and above customer's head — never clipped or hidden */
+  .comic-speech-bubble {
+    top: 45px;
+    left: 48.5%;
+    transform: translateX(-50%);
+    width: min(262px, 34%);
+    padding: 6px 9px;
+    border-radius: 13px;
+    border-width: 2px;
+  }
+
+  .comic-speech-bubble::after {
+    bottom: -9px;
+    width: 12px;
+    height: 12px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+  }
+
+  .speech-meta {
+    margin-bottom: 2px;
+  }
+
+  .speech-name {
+    font-size: 12.5px;
+  }
+
+  .speech-role {
+    font-size: 8.5px;
+    padding: 1px 6px;
+  }
+
+  .speech-text {
+    font-size: 10px;
+    line-height: 1.28;
+  }
+
+  .customer-in-shop {
+    bottom: 8.5%;
+    max-height: 55%;
+  }
+
+  .reaction-pop {
+    top: -3px;
+    font-size: 9px;
+    padding: 2px 7px;
+  }
+
+  .shelf-price-tag {
+    font-size: 7.5px;
+    padding: 1px 4px;
+    bottom: -7px;
+  }
+
+  .snellen-tip {
+    font-size: 8px;
+    padding: 1px 5px;
+    bottom: -10px;
+  }
+
+  /* Compact Rx Slip on Oak Counter */
+  .rx-ticket {
+    left: 22%;
+    bottom: 6px;
+    width: 188px;
+    padding: 4px 8px 5px;
+    border-radius: 9px;
+  }
+
+  .rx-clip {
+    top: -6px;
+    width: 40px;
+    height: 8px;
+  }
+
+  .rx-ticket-head {
+    font-size: 7.8px;
+    margin-bottom: 3px;
+    padding-bottom: 2px;
+  }
+
+  .rx-ticket-grid span {
+    font-size: 7.5px;
+  }
+
+  .rx-ticket-grid strong {
+    font-size: 10px;
+  }
+
+  .prop-designer-sign {
+    top: 44px;
+    left: 22%;
+    font-size: 8.5px;
+    padding: 2px 8px;
+  }
+
+  .prop-counter-badge {
+    font-size: 9px;
+    padding: 3px 7px;
+  }
+
+  /* Compact Bottom-Right Counter Workstation Dock */
   .right-counter-dock {
-    width: 100%;
-    max-width: 100%;
+    width: 258px;
+    max-width: 33.5%;
+    max-height: 100%;
+    padding-bottom: 0;
   }
+
+  .counter-tray-shell {
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .counter-tray-card {
+    padding: 8px 10px;
+    gap: 5px;
+    border-radius: 14px;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  .tray-head-line strong {
+    font-size: 12px;
+  }
+
+  .frame-cost-tag {
+    font-size: 9px;
+    padding: 1px 6px;
+  }
+
+  .tray-sub-hint {
+    font-size: 9.5px;
+    line-height: 1.25;
+  }
+
+  .counter-lens-row {
+    gap: 6px;
+  }
+
+  .mini-lens-btn {
+    padding: 5px 7px;
+    font-size: 10.5px;
+    border-radius: 8px;
+  }
+
+  .enter-pov-btn {
+    padding: 7px 9px;
+    font-size: 10.5px;
+    border-radius: 9px;
+  }
+
+  .counter-register-box {
+    padding-top: 5px;
+    gap: 5px;
+  }
+
+  .register-title {
+    font-size: 10px;
+  }
+
+  .budget-hint,
+  .tip-badge {
+    font-size: 9.5px;
+  }
+
+  .register-tags-row {
+    gap: 5px;
+  }
+
+  .paper-tag {
+    padding: 3px 5px;
+    border-radius: 7px;
+  }
+
+  .paper-tag span {
+    font-size: 8px;
+  }
+
+  .paper-tag strong {
+    font-size: 12px;
+  }
+
+  .coin-btn {
+    padding: 3px 6px;
+    font-size: 9.5px;
+  }
+
+  .haggle-pill {
+    font-size: 9.5px;
+    padding: 3px 7px;
+  }
+
+  .ring-sale-btn {
+    padding: 6px 10px;
+    font-size: 10.5px;
+    border-radius: 9px;
+  }
+
+  /* Compact Centered Lens & Clean Aligned Bottom Controls in Mobile Landscape POV */
+  .pov-top-hud {
+    top: 8px;
+    left: 12px;
+    right: 12px;
+  }
+
+  .pov-who-pill {
+    padding: 5px 11px;
+    font-size: 11px;
+  }
+
+  .pov-close-btn {
+    padding: 5px 11px;
+    font-size: 11px;
+  }
+
+  .pov-center-lens-wrap {
+    top: 35.5%;
+    width: min(250px, 31%);
+  }
+
+  .pov-world-layer.distant-cam,
+  .pov-world-layer.near-cam {
+    transform-origin: 50% 35.5%;
+  }
+
+  .pov-chart-row.r1 { font-size: 18px; }
+  .pov-chart-row.r2 { font-size: 12px; }
+  .pov-chart-row.r3 { font-size: 9px; }
+  .pov-chart-row.r4 { font-size: 7px; }
+  .pov-chart-row.r5 { font-size: 5.5px; }
+
+  .pov-near-book {
+    top: 35.5%;
+    width: min(430px, 55%);
+    padding: 9px 13px;
+    border-width: 2.5px;
+    border-radius: 12px;
+  }
+
+  .pov-book-title {
+    font-size: 13px;
+    padding-bottom: 4px;
+    margin-bottom: 5px;
+  }
+
+  .pov-book-cols {
+    gap: 10px;
+  }
+
+  .pov-book-page p {
+    font-size: 9.8px;
+    line-height: 1.35;
+    margin-bottom: 3px;
+  }
+
+  .pov-bottom-dock {
+    bottom: 7px;
+    width: min(810px, 96%);
+    padding: 7px 11px;
+    gap: 5px;
+    border-radius: 14px;
+    border-width: 2px;
+  }
+
+  .pov-voice-quote {
+    font-size: 11px;
+  }
+
+  .pov-clarity-pill {
+    font-size: 10.5px;
+    padding: 3px 9px;
+  }
+
   .pov-controls-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1.15fr 1.25fr auto;
+    gap: 8px;
   }
+
   .pov-ray-mini {
     display: none;
   }
-  .bulk-pack-grid,
-  .badges-grid,
-  .eye-guide-grid {
-    grid-template-columns: 1fr;
+
+  .pov-lens-btn {
+    padding: 6px 8px;
+    border-radius: 10px;
+  }
+
+  .pov-lens-btn strong {
+    font-size: 11.5px;
+  }
+
+  .pov-lens-btn small {
+    font-size: 9px;
+  }
+
+  .pov-slider-wrap {
+    padding: 5px 8px;
+    border-radius: 10px;
+  }
+
+  .pov-slider-head {
+    font-size: 9.5px;
+    margin-bottom: 2px;
+  }
+
+  .pov-slider-head strong {
+    font-size: 11.5px;
+  }
+
+  .dial-step-btn {
+    padding: 3px 7px;
+    font-size: 10.5px;
+  }
+
+  .pov-done-btn {
+    padding: 10px 13px;
+    font-size: 11.5px;
+    border-radius: 10px;
+  }
+
+  /* Modals in compact landscape */
+  .modal-backdrop {
+    padding: 8px 12px;
+  }
+
+  .modal-box {
+    max-width: 520px;
+    max-height: 92%;
+    padding: 12px 15px;
+    gap: 8px;
+  }
+
+  .modal-head h2 {
+    font-size: 15.5px;
+  }
+
+  .modal-lead {
+    font-size: 11.5px;
+  }
+
+  .revealed-big-score {
+    font-size: 28px;
+  }
+
+  .revealed-score-hero {
+    padding: 11px 12px;
+  }
+
+  .form-field input {
+    padding: 8px 11px;
+    font-size: 13px;
+  }
+
+  .submit-score-cta {
+    padding: 9px 14px;
+    font-size: 13px;
   }
 }

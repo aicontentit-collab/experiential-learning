@@ -1,11 +1,14 @@
 import { resolve } from 'path';
 import { defineConfig } from 'vite';
+import { localLeaderboardApiPlugin } from './server/localApiPlugin.js';
 
 export default defineConfig({
+  plugins: [localLeaderboardApiPlugin()],
   build: {
     rollupOptions: {
       input: {
         portal: resolve(import.meta.dirname, 'index.html'),
+        admin: resolve(import.meta.dirname, 'admin.html'),
         eyewearEntrepreneur: resolve(import.meta.dirname, 'games/eyewear-entrepreneur.html'),
         eyeExplorer: resolve(import.meta.dirname, 'sims/eye-explorer.html'),
         unitEconomics: resolve(import.meta.dirname, 'sims/unit-economics.html')

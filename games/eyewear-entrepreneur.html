@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
     <title>Optic Emporium — The Eyewear Entrepreneur</title>
   </head>
   <body>
@@ -13,7 +13,7 @@
       <!-- Full-Environment First-Person Customer POV Overlay -->
       <div id="pov-overlay" class="pov-overlay hidden"></div>
 
-      <!-- Floating Coins / XP / Streak Popups -->
+      <!-- Floating Coins / XP / Score Popups -->
       <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
 
       <div class="hud-shell">
@@ -29,6 +29,11 @@
               <div class="xp-track" title="Shop XP">
                 <div class="xp-fill" id="xp-bar" style="width: 15%"></div>
               </div>
+            </div>
+
+            <div class="metric-pill score-pill" id="score-pill">
+              <span class="metric-label">SCORE</span>
+              <strong class="metric-val crimson" id="stat-score">0</strong>
             </div>
 
             <div class="metric-pill cash-pill" id="cash-pill">
@@ -51,24 +56,25 @@
               <strong class="metric-val flame" id="stat-streak">🔥 ×2</strong>
             </div>
 
-            <div class="metric-pill">
+            <div class="metric-pill queue-pill">
               <span class="metric-label">SHIFT QUEUE</span>
               <div class="queue-row" id="queue-pips"></div>
             </div>
           </div>
 
           <div class="top-right-cluster">
-            <a class="nav-btn portal-back-btn" href="/" style="text-decoration:none;">🏠 Portal</a>
-            <button class="nav-btn" id="btn-eye-guide">👁️ Eye Lab</button>
-            <button class="nav-btn" id="btn-dashboard">📊 Ledger</button>
-            <button class="nav-btn upgrade-btn" id="btn-upgrades">
-              🏪 Upgrades <span class="notif-badge" id="upgrade-badge">!</span>
+            <a class="nav-btn portal-back-btn" href="/" id="btn-back-portal" style="text-decoration:none;">← Back</a>
+            <button class="nav-btn submit-score-nav-btn" id="btn-submit-score" type="button">🏆 Submit Score</button>
+            <button class="nav-btn" id="btn-eye-guide" type="button">👁️ <span class="nav-lbl">Eye Lab</span></button>
+            <button class="nav-btn" id="btn-dashboard" type="button">📊 <span class="nav-lbl">Ledger</span></button>
+            <button class="nav-btn upgrade-btn" id="btn-upgrades" type="button">
+              🏪 <span class="nav-lbl">Upgrades</span> <span class="notif-badge" id="upgrade-badge">!</span>
             </button>
-            <button class="nav-btn" id="btn-sound">🔊</button>
+            <button class="nav-btn" id="btn-sound" type="button" aria-label="Toggle sound">🔊</button>
           </div>
         </header>
 
-        <!-- Bottom-Right Sleek Counter Action Tray (no bulky side dashboard!) -->
+        <!-- Bottom-Right Sleek Counter Action Tray (Docked cleanly below stage on Mobile!) -->
         <div class="workspace-row">
           <div class="left-spacer"></div>
           <main class="right-counter-dock">

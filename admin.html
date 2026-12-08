@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Portal &amp; Leaderboard — Experiential Learning</title>
+  </head>
+  <body>
+    <div class="admin-page">
+      <!-- Top Header -->
+      <header class="admin-header">
+        <div class="admin-brand">
+          <svg class="seedstone-mark" viewBox="0 0 56 66" aria-hidden="true">
+            <path d="M25 22 C13 22 7 15 7 6 C17 6 25 12 25 22 Z" fill="#D60B1A" />
+            <path d="M28 22 C28 10 37 3 49 3 C49 15 41 22 28 22 Z" fill="#D60B1A" />
+            <polygon points="7,26 49,26 49,33.5 7,31.5" fill="#0B2D56" />
+            <polygon points="7,34.5 49,36.5 49,44 7,45.5" fill="#0B2D56" />
+            <polygon points="7,48.5 49,47 49,54 7,55.5" fill="#0B2D56" />
+            <polygon points="7,58 49,56.5 49,64 7,64" fill="#0B2D56" />
+          </svg>
+          <div class="brand-wordmark">
+            <span class="brand-top">Experiential Learning</span>
+            <span class="brand-main">Admin &amp; Leaderboard</span>
+            <span class="brand-sub">Player Invite Links &amp; Live Game Scores</span>
+          </div>
+        </div>
+
+        <div class="admin-header-actions">
+          <a class="outline-pill-btn" href="/games/eyewear-entrepreneur.html">🎮 Play Game</a>
+          <a class="solid-navy-btn" href="/">← Home Portal</a>
+        </div>
+      </header>
+
+      <!-- KPI Summary Cards -->
+      <section class="kpi-row" aria-label="Leaderboard overview statistics">
+        <div class="kpi-card">
+          <span class="kpi-lbl">Total Submissions</span>
+          <strong class="kpi-val" id="kpi-players">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-lbl">Highest Score</span>
+          <strong class="kpi-val crimson" id="kpi-top-score">0 pts</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-lbl">Average Score</span>
+          <strong class="kpi-val" id="kpi-avg-score">0 pts</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-lbl">Active Invite Links</span>
+          <strong class="kpi-val" id="kpi-links">1</strong>
+        </div>
+      </section>
+
+      <!-- Main 2-Column Workspace: Left = Invite Link Generator, Right = Live Leaderboard -->
+      <div class="admin-grid">
+        <!-- Create & Share Player Links -->
+        <section class="admin-card">
+          <div class="card-head">
+            <div>
+              <h2>🔗 Shareable Player Game Links</h2>
+              <p>Generate an invite link and send it to students/players. Their submitted Name, Mobile Number &amp; Score appear live on the leaderboard.</p>
+            </div>
+          </div>
+
+          <form id="create-invite-form" class="invite-form">
+            <div class="field-group">
+              <label for="inp-invite-title">Batch / Campaign Name *</label>
+              <input
+                type="text"
+                id="inp-invite-title"
+                placeholder="e.g. Grade 7 Section A — Optics Challenge"
+                required
+              />
+            </div>
+            <div class="field-row-2">
+              <div class="field-group">
+                <label for="inp-invite-code">Custom Code (Optional)</label>
+                <input
+                  type="text"
+                  id="inp-invite-code"
+                  placeholder="e.g. GRADE7A"
+                  maxlength="20"
+                />
+              </div>
+              <button type="submit" class="crimson-btn" id="btn-create-link">
+                + Create Invite Link
+              </button>
+            </div>
+          </form>
+
+          <div class="copy-toast hidden" id="copy-toast">✓ Player link copied to clipboard!</div>
+
+          <div class="invites-list" id="invites-list"></div>
+        </section>
+
+        <!-- Live Ranked Leaderboard -->
+        <section class="admin-card">
+          <div class="card-head lb-head">
+            <div>
+              <h2>🏆 Live Player Leaderboard</h2>
+              <p>Ranked by highest total game score (Optical Accuracy + Satisfaction + Profit + Streak).</p>
+            </div>
+            <div class="lb-head-btns">
+              <button type="button" class="outline-pill-btn sm" id="btn-refresh-lb">↻ Refresh</button>
+              <button type="button" class="outline-pill-btn sm" id="btn-export-csv">⬇️ Export CSV</button>
+            </div>
+          </div>
+
+          <div class="lb-filters">
+            <select id="sel-invite-filter" aria-label="Filter by invite link">
+              <option value="ALL">All Invite Links</option>
+            </select>
+            <input
+              type="search"
+              id="inp-search-player"
+              placeholder="Search by player name or mobile number..."
+            />
+          </div>
+
+          <div class="lb-table-wrap">
+            <table class="lb-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Player Name</th>
+                  <th>Mobile Number</th>
+                  <th>Score</th>
+                  <th>Accuracy</th>
+                  <th>Profit</th>
+                  <th>Link Code</th>
+                  <th>Submitted</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="lb-tbody">
+                <tr>
+                  <td colspan="9" class="empty-cell">Loading leaderboard...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script type="module" src="/src/admin/admin.js"></script>
+  </body>
+</html>

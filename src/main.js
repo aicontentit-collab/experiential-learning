@@ -1,3 +1,6 @@
+import '@fontsource/nunito/700.css';
+import '@fontsource/nunito/800.css';
+import '@fontsource/nunito/900.css';
 import './styles/main.css';
 
 import { CUSTOMERS, generateWalkInCustomer } from './data/customers.js';
@@ -12,6 +15,7 @@ import {
 import { CustomerPOVOverlay } from './components/CustomerPOVOverlay.js';
 import { StoreStage } from './components/StoreStage.js';
 import { soundFX } from './utils/SoundFX.js';
+import { getActiveInviteCode, submitPlayerScore } from './utils/LeaderboardClient.js';
 
 const REWARDS = [
   { id: 'first_sale', icon: '🎉', title: 'Grand Opening', desc: 'Rang up your first happy eyewear sale' },
@@ -34,6 +38,14 @@ const state = {
   customerIdx: 0,
   customer: CUSTOMERS[0],
   viewMode: 'counter',
+
+  score: 0,
+  scoreSubmitted: false,
+  lastSubmittedResult: null,
+  inviteCode: getActiveInviteCode() || 'DIRECT',
+  savedPlayerName: '',
+  savedPlayerPhone: '',
+  backGuardArmed: false,
 
   storeCash: 500,
   satisfactionAvg: 80,
@@ -58,6 +70,27 @@ const state = {
   sellingPrice: 320
 };
 
+function armBrowserBackGuard() {
+  if (state.backGuardArmed) return;
+  state.backGuardArmed = true;
+  try {
+    window.history.pushState({ opticGameGuard: true }, '');
+  } catch {
+    // ignore
+  }
+}
+
+window.addEventListener('popstate', () => {
+  if (!state.scoreSubmitted && (state.salesHistory.length > 0 || state.score > 0)) {
+    try {
+      window.history.pushState({ opticGameGuard: true }, '');
+    } catch {
+      // ignore
+    }
+    openScoreSubmissionModal({ exitUrl: '/', reason: 'beforeBack' });
+  }
+});
+
 function getSelectedFrame() {
   return SHELF_FRAMES.find((f) => f.id === state.selectedFrameId) || SHELF_FRAMES[0];
 }
@@ -65,6 +98,7 @@ function getSelectedFrame() {
 const storeStage = new StoreStage(document.getElementById('store-stage'), {
   onSelectFrame: (frameId) => {
     soundFX.tick(690);
+    armBrowserBackGuard();
     state.selectedFrameId = frameId;
     state.frameTriedOn = true;
     const costInfo = getEffectiveCost(state.customer);
@@ -151,25 +185,122 @@ function getStreakTip(accepted, satisfaction) {
   return 0;
 }
 
+function computeCustomerScore(evalRes) {
+  if (!evalRes.accepted) {
+    return {
+      total: 50,
+      accuracyPts: 50,
+      satisfactionPts: 0,
+      profitPts: 0,
+      streakPts: 0
+    };
+  }
+  const accuracyPts = !state.hadMistakeThisCustomer ? 450 : 300;
+  const satisfactionPts = Math.round(evalRes.satisfaction * 2.5);
+  const profitPts = Math.max(0, Math.min(250, Math.round(evalRes.unitProfit * 1.2)));
+  const streakPts = state.streak >= 2 ? state.streak * 100 : 0;
+  return {
+    total: accuracyPts + satisfactionPts + profitPts + streakPts,
+    accuracyPts,
+    satisfactionPts,
+    profitPts,
+    streakPts
+  };
+}
+
 function spawnFloatingPopups(messages) {
   const layer = document.getElementById('fx-layer');
-  const btn = document.getElementById('btn-complete-sale');
-  const rect = btn ? btn.getBoundingClientRect() : { left: window.innerWidth * 0.78, top: window.innerHeight * 0.8 };
-
   messages.forEach((msg, idx) => {
     const el = document.createElement('div');
     el.className = `float-fx ${msg.tone || 'gold'}`;
     el.textContent = msg.text;
-    el.style.left = `${rect.left + rect.width * 0.35 + (idx - 1) * 42}px`;
-    el.style.top = `${rect.top - 10 - idx * 24}px`;
+    el.style.right = `${14 + idx * 3}%`;
+    el.style.bottom = `${22 + idx * 8}%`;
     el.style.animationDelay = `${idx * 90}ms`;
     layer.appendChild(el);
     setTimeout(() => el.remove(), 1450);
   });
 }
 
+/**
+ * Automatically locks/rotates mobile view into horizontal Landscape
+ * and normalizes <input type="range"> dragging when CSS 90deg auto-landscape is active on portrait phones.
+ */
+function isAutoRotatedPortrait() {
+  return window.innerWidth <= 920 && window.innerHeight > window.innerWidth;
+}
+
+function tryNativeLandscapeLock() {
+  if (window.innerWidth <= 920 && screen.orientation && typeof screen.orientation.lock === 'function') {
+    screen.orientation.lock('landscape').catch(() => {
+      // Fallback CSS 90deg auto-landscape is already active seamlessly
+    });
+  }
+}
+
+function setupMobileAutoLandscape() {
+  tryNativeLandscapeLock();
+
+  const appEl = document.getElementById('app');
+  let activeRange = null;
+
+  const updateRotatedSlider = (slider, clientY) => {
+    const rect = slider.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height)));
+    const min = parseFloat(slider.min || '0');
+    const max = parseFloat(slider.max || '100');
+    const step = parseFloat(slider.step || '1');
+    const raw = min + ratio * (max - min);
+    const snapped = Math.round((raw - min) / step) * step + min;
+    const clamped = Math.max(min, Math.min(max, Number(snapped.toFixed(4))));
+    if (String(clamped) !== slider.value) {
+      slider.value = String(clamped);
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  };
+
+  appEl.addEventListener(
+    'pointerdown',
+    (e) => {
+      tryNativeLandscapeLock();
+      const target = e.target;
+      if (isAutoRotatedPortrait() && target && target.tagName === 'INPUT' && target.type === 'range') {
+        e.preventDefault();
+        activeRange = target;
+        if (target.setPointerCapture) {
+          try {
+            target.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore
+          }
+        }
+        updateRotatedSlider(target, e.clientY);
+      }
+    },
+    { passive: false }
+  );
+
+  appEl.addEventListener(
+    'pointermove',
+    (e) => {
+      if (activeRange && isAutoRotatedPortrait()) {
+        e.preventDefault();
+        updateRotatedSlider(activeRange, e.clientY);
+      }
+    },
+    { passive: false }
+  );
+
+  const clearRange = () => {
+    activeRange = null;
+  };
+  appEl.addEventListener('pointerup', clearRange);
+  appEl.addEventListener('pointercancel', clearRange);
+}
+
 function openCustomerPOV() {
   soundFX.tick(720);
+  armBrowserBackGuard();
   state.viewMode = 'pov';
   const overlayEl = document.getElementById('pov-overlay');
   overlayEl.classList.remove('hidden');
@@ -199,6 +330,7 @@ function renderPOVOverlay() {
 }
 
 function applyLensChange(newShape, newMag, { rebuildOverlay = true } = {}) {
+  armBrowserBackGuard();
   const c = state.customer;
   const prevExact = simulateVisionCorrection(c, state.selectedLensShape, state.selectedPowerMag).isExactMatch;
   state.selectedLensShape = newShape;
@@ -259,8 +391,9 @@ function renderAll({ animateCustomer = false } = {}) {
 
 function renderTopBar() {
   const lvl = getLevelInfo();
-  document.getElementById('stat-level').textContent = `Lv.${lvl.current.level} ${lvl.current.title}`;
+  document.getElementById('stat-level').textContent = `Lv.${lvl.current.level}`;
   document.getElementById('xp-bar').style.width = `${lvl.pct}%`;
+  document.getElementById('stat-score').textContent = state.score.toLocaleString('en-IN');
   document.getElementById('stat-cash').textContent = `₹${state.storeCash.toLocaleString('en-IN')}`;
   document.getElementById('stat-sat').textContent = `${state.satisfactionAvg}%`;
   document.getElementById('sat-bar').style.width = `${state.satisfactionAvg}%`;
@@ -275,7 +408,7 @@ function renderTopBar() {
 
   const queueEl = document.getElementById('queue-pips');
   if (state.endlessMode) {
-    queueEl.innerHTML = `<span class="walkin-badge">Walk-In #${state.customerIdx + 1}</span>`;
+    queueEl.innerHTML = `<span class="walkin-badge">#${state.customerIdx + 1}</span>`;
   } else {
     queueEl.innerHTML = CUSTOMERS.map((_, idx) => {
       const cls =
@@ -351,26 +484,46 @@ function renderCounterDock() {
       : 0;
 
   panel.innerHTML = `
+    <!-- Non-overlapping Mobile Customer Brief & Rx Strip (visible on <= 900px) -->
+    <div class="mobile-customer-brief">
+      <div class="m-brief-top">
+        <div>
+          <strong class="m-cust-name">${c.name}</strong>
+          <span class="m-cust-role">${c.role}</span>
+        </div>
+        <span class="m-rx-badge">${c.condition} • <strong>${c.prescriptionLabel}</strong> • Budget ₹${maxBudget}</span>
+      </div>
+      <p class="m-cust-quote">${c.complaint}</p>
+      <div class="m-frame-scroller" aria-label="Quick frame picker">
+        ${SHELF_FRAMES.map((f) => {
+          const isSel = f.id === frame.id;
+          return `<button type="button" class="m-frame-chip ${isSel ? 'active' : ''}" data-mobile-frame="${f.id}">
+            🕶️ ${f.name} <span>${f.extraCost > 0 ? `+₹${f.extraCost}` : 'Base'}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>
+
     <div class="counter-tray-card">
       <div class="tray-head-line">
         <strong>🕶️ ${frame.name}</strong>
         <span class="frame-cost-tag">${frame.extraCost > 0 ? `+₹${frame.extraCost} Frame` : 'Base Frame'}</span>
       </div>
-      <p class="tray-sub-hint">Click any glasses on the left shelves to switch frames!</p>
+      <p class="tray-sub-hint">Tap any glasses on the shelves to try frames &amp; earn higher score!</p>
 
       <div class="counter-lens-row">
-        <button class="mini-lens-btn ${state.selectedLensShape === 'concave' ? 'selected' : ''}" data-counter-shape="concave">
+        <button type="button" class="mini-lens-btn ${state.selectedLensShape === 'concave' ? 'selected' : ''}" data-counter-shape="concave">
           Concave (−)
         </button>
-        <button class="mini-lens-btn ${state.selectedLensShape === 'convex' ? 'selected' : ''}" data-counter-shape="convex">
+        <button type="button" class="mini-lens-btn ${state.selectedLensShape === 'convex' ? 'selected' : ''}" data-counter-shape="convex">
           Convex (+)
         </button>
       </div>
 
-      <button class="enter-pov-btn ${sim.isExactMatch ? 'focused' : ''}" id="btn-enter-pov">
+      <button type="button" class="enter-pov-btn ${sim.isExactMatch ? 'focused' : ''}" id="btn-enter-pov">
         ${
           sim.isExactMatch
-            ? `✓ ${signedPower > 0 ? '+' : ''}${signedPower.toFixed(1)} D Locked! (Re-check Customer POV)`
+            ? `✓ ${signedPower > 0 ? '+' : ''}${signedPower.toFixed(1)} D Locked! (Re-check POV)`
             : `👁️ Look Through ${c.name}'s Eyes (POV) & Tune Focus →`
         }
       </button>
@@ -391,7 +544,7 @@ function renderCounterDock() {
           ${
             state.upgrades.has('coating')
               ? `
-            <button class="spray-addon-btn ${state.applyCoatingAddon ? 'applied' : ''}" id="btn-coating-spray">
+            <button type="button" class="spray-addon-btn ${state.applyCoatingAddon ? 'applied' : ''}" id="btn-coating-spray">
               ✨ ${state.applyCoatingAddon ? 'UV Coating Added (+₹20 Cost, +₹60 Budget)' : 'Add Anti-Glare UV Coating (+₹20 Cost → +₹60 Budget)'}
             </button>
           `
@@ -416,7 +569,7 @@ function renderCounterDock() {
           </div>
 
           <div class="coin-control-row">
-            <button class="coin-btn" id="btn-minus-10">−₹10</button>
+            <button type="button" class="coin-btn" id="btn-minus-10">−₹10</button>
             <input
               type="range"
               id="slider-sell-price"
@@ -425,12 +578,12 @@ function renderCounterDock() {
               step="10"
               value="${state.sellingPrice}"
             />
-            <button class="coin-btn" id="btn-plus-10">+₹10</button>
+            <button type="button" class="coin-btn" id="btn-plus-10">+₹10</button>
           </div>
 
           <div class="register-footer">
             <span class="haggle-pill ${haggle.tone}" id="price-value-pill">${haggle.label}</span>
-            <button class="ring-sale-btn" id="btn-complete-sale">
+            <button type="button" class="ring-sale-btn" id="btn-complete-sale">
               🔔 RING UP — ₹${state.sellingPrice}
             </button>
           </div>
@@ -442,6 +595,17 @@ function renderCounterDock() {
   `;
 
   document.getElementById('btn-enter-pov').addEventListener('click', openCustomerPOV);
+
+  panel.querySelectorAll('[data-mobile-frame]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      soundFX.tick(690);
+      armBrowserBackGuard();
+      state.selectedFrameId = btn.dataset.mobileFrame;
+      state.frameTriedOn = true;
+      renderWorldOnly(false);
+      renderCounterDock();
+    });
+  });
 
   panel.querySelectorAll('[data-counter-shape]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -548,6 +712,7 @@ function checkAndAwardRewards() {
 }
 
 function completeCustomerSale(evalRes, costInfo) {
+  armBrowserBackGuard();
   const c = state.customer;
   const tip = getStreakTip(evalRes.accepted, evalRes.satisfaction);
   const xpEarned = evalRes.accepted ? (state.hadMistakeThisCustomer ? 25 : 40) : 5;
@@ -566,21 +731,31 @@ function completeCustomerSale(evalRes, costInfo) {
     } else {
       state.storeCash += evalRes.sellingPrice + tip - costInfo.total;
     }
+  } else {
+    soundFX.errorBuzz();
+    state.streak = 0;
+  }
 
+  const ptsObj = computeCustomerScore(evalRes);
+  state.score += ptsObj.total;
+  state.scoreSubmitted = false;
+
+  if (evalRes.accepted) {
     const popups = [
-      { text: `+₹${evalRes.unitProfit + tip} PROFIT`, tone: 'green' },
-      { text: `⭐ +${xpEarned} XP`, tone: 'gold' }
+      { text: `🏆 +${ptsObj.total} PTS`, tone: 'gold' },
+      { text: `+₹${evalRes.unitProfit + tip} PROFIT`, tone: 'green' }
     ];
     if (tip > 0) popups.push({ text: `🔥 +₹${tip} STREAK TIP!`, tone: 'flame' });
     spawnFloatingPopups(popups);
 
-    const cashPill = document.getElementById('cash-pill');
-    cashPill.classList.remove('cash-pop');
-    void cashPill.offsetWidth;
-    cashPill.classList.add('cash-pop');
-  } else {
-    soundFX.errorBuzz();
-    state.streak = 0;
+    ['cash-pill', 'score-pill'].forEach((id) => {
+      const pill = document.getElementById(id);
+      if (pill) {
+        pill.classList.remove('cash-pop');
+        void pill.offsetWidth;
+        pill.classList.add('cash-pop');
+      }
+    });
   }
 
   if (!state.hadMistakeThisCustomer) {
@@ -595,6 +770,7 @@ function completeCustomerSale(evalRes, costInfo) {
     tip,
     profit: evalRes.unitProfit + tip,
     satisfaction: evalRes.satisfaction,
+    points: ptsObj.total,
     accepted: evalRes.accepted
   });
 
@@ -603,22 +779,25 @@ function completeCustomerSale(evalRes, costInfo) {
 
   const newlyEarned = checkAndAwardRewards();
   renderTopBar();
-  showSaleOutcomeModal(evalRes, costInfo, tip, xpEarned, newlyEarned);
+  showSaleOutcomeModal(evalRes, costInfo, tip, xpEarned, ptsObj, newlyEarned);
 }
 
 // --- Modals ---
-function openModal(html) {
+function openModal(html, { lockBackdropClose = false } = {}) {
   const backdrop = document.getElementById('modal-backdrop');
   const box = document.getElementById('modal-box');
+  backdrop.dataset.locked = lockBackdropClose ? '1' : '0';
   box.innerHTML = html;
   backdrop.classList.remove('hidden');
 }
 
 function closeModal() {
-  document.getElementById('modal-backdrop').classList.add('hidden');
+  const backdrop = document.getElementById('modal-backdrop');
+  backdrop.dataset.locked = '0';
+  backdrop.classList.add('hidden');
 }
 
-function showSaleOutcomeModal(evalRes, costInfo, tip, xpEarned, newlyEarned) {
+function showSaleOutcomeModal(evalRes, costInfo, tip, xpEarned, ptsObj, newlyEarned) {
   const c = state.customer;
   const maxBudget = getEffectiveBudget(c);
   const isFinalStoryCustomer = !state.endlessMode && state.customerIdx === CUSTOMERS.length - 1;
@@ -627,7 +806,7 @@ function showSaleOutcomeModal(evalRes, costInfo, tip, xpEarned, newlyEarned) {
   openModal(`
     <div class="modal-head">
       <h2>${evalRes.accepted ? '🎉 Sale Complete!' : '😔 Customer Walked Away'}</h2>
-      <span class="role-badge">${c.name} • +${xpEarned} XP</span>
+      <span class="role-badge">🏆 +${ptsObj.total} PTS</span>
     </div>
 
     <p class="modal-lead">
@@ -640,7 +819,11 @@ function showSaleOutcomeModal(evalRes, costInfo, tip, xpEarned, newlyEarned) {
 
     <div class="econ-trio">
       <div class="econ-box">
-        <span>${evalRes.accepted ? 'Total Profit' : 'Lost Sale'}</span>
+        <span>Points Earned</span>
+        <strong style="color:#d60b1a;">+${ptsObj.total} PTS</strong>
+      </div>
+      <div class="econ-box">
+        <span>${evalRes.accepted ? 'Net Profit' : 'Lost Sale'}</span>
         <strong style="color:${totalEarned > 0 ? '#15803d' : '#b91c1c'};">
           ${totalEarned >= 0 ? '+' : '−'}₹${Math.abs(totalEarned)}
         </strong>
@@ -649,23 +832,14 @@ function showSaleOutcomeModal(evalRes, costInfo, tip, xpEarned, newlyEarned) {
         <span>Satisfaction</span>
         <strong>${evalRes.satisfaction}%</strong>
       </div>
-      <div class="econ-box">
-        <span>Store Cash</span>
-        <strong style="color:#0f766e;">₹${state.storeCash.toLocaleString('en-IN')}</strong>
-      </div>
     </div>
 
-    ${
-      evalRes.accepted
-        ? `<div class="guide-strip good">
-            Sold for <strong>₹${evalRes.sellingPrice}</strong> − Cost <strong>₹${costInfo.total}</strong>${
-            tip > 0 ? ` + Streak Tip <strong>₹${tip}</strong>` : ''
-          } = <strong>+₹${totalEarned}</strong>!
-          </div>`
-        : `<div class="guide-strip bad">
-            Pricing within ${c.name}'s ₹${maxBudget} budget keeps your streak alive and builds store reputation.
-          </div>`
-    }
+    <div class="score-breakdown-strip">
+      <span>🎯 Accuracy: <strong>+${ptsObj.accuracyPts}</strong></span>
+      <span>😊 Happy Bonus: <strong>+${ptsObj.satisfactionPts}</strong></span>
+      <span>💰 Profit Pts: <strong>+${ptsObj.profitPts}</strong></span>
+      ${ptsObj.streakPts > 0 ? `<span>🔥 Streak: <strong>+${ptsObj.streakPts}</strong></span>` : ''}
+    </div>
 
     ${
       newlyEarned.length > 0
@@ -677,9 +851,9 @@ function showSaleOutcomeModal(evalRes, costInfo, tip, xpEarned, newlyEarned) {
     }
 
     <div class="action-footer">
-      <button class="nav-btn" id="modal-open-upgrades">🏪 Upgrades &amp; Crates</button>
-      <button class="cta-btn" id="modal-next-cust">
-        ${isFinalStoryCustomer ? 'View Final Report →' : 'Next Customer →'}
+      <button type="button" class="nav-btn" id="modal-open-upgrades">🏪 Upgrades &amp; Crates</button>
+      <button type="button" class="cta-btn" id="modal-next-cust">
+        ${isFinalStoryCustomer ? '🏆 Submit & View Final Score →' : 'Next Customer →'}
       </button>
     </div>
   `);
@@ -695,7 +869,7 @@ function showSaleOutcomeModal(evalRes, costInfo, tip, xpEarned, newlyEarned) {
 function advanceAfterSale(showFinalSummary) {
   closeModal();
   if (showFinalSummary) {
-    openFinalSummaryModal();
+    openScoreSubmissionModal({ exitUrl: null, reason: 'shiftComplete' });
     return;
   }
   state.customerIdx += 1;
@@ -706,19 +880,229 @@ function advanceAfterSale(showFinalSummary) {
   loadCustomer(nextCust);
 }
 
+/**
+ * Score Submission & Reveal Modal:
+ * Prompts for Player Name & 10-Digit Mobile Number before revealing the official score card & leaderboard rank!
+ * Used both when finishing the game and when intercepting Back / Portal navigation.
+ */
+function openScoreSubmissionModal({ exitUrl = null, reason = 'manual' } = {}) {
+  const servedCount = state.salesHistory.length;
+  const netProfit = state.totalRevenue - state.totalCogs + state.totalTips;
+  const accuracyPct =
+    servedCount > 0 ? Math.round((state.accurateFirstTryCount / servedCount) * 100) : 0;
+
+  // If already submitted without new points, show the revealed scorecard directly
+  if (state.scoreSubmitted && state.lastSubmittedResult) {
+    renderRevealedScoreModal(state.lastSubmittedResult, { exitUrl });
+    return;
+  }
+
+  const headingText =
+    reason === 'beforeBack'
+      ? '🏆 Save & Reveal Score Before Leaving!'
+      : reason === 'shiftComplete'
+      ? '🏆 Shift Complete — Claim Your Score!'
+      : '🏆 Submit & Reveal Your Score';
+
+  const subText =
+    reason === 'beforeBack'
+      ? 'Enter your Name and Mobile Number before going back to reveal your final score and leaderboard rank.'
+      : 'Enter your Name and Mobile Number below to submit your gameplay and reveal your official score & rank!';
+
+  openModal(
+    `
+    <div class="modal-head">
+      <h2>${headingText}</h2>
+      <button type="button" class="close-btn" id="btn-cancel-submit" title="Keep Playing" aria-label="Keep Playing">✕</button>
+    </div>
+
+    <p class="modal-lead">${subText}</p>
+
+    <div class="pre-score-summary">
+      <span>👥 Customers Served: <strong>${servedCount}</strong></span>
+      <span>⭐ Reputation: <strong>${state.satisfactionAvg}%</strong></span>
+      ${state.inviteCode && state.inviteCode !== 'DIRECT' ? `<span>🔗 Invite: <strong>${state.inviteCode}</strong></span>` : ''}
+    </div>
+
+    <form id="score-submit-form" class="score-form" novalidate>
+      <div class="form-field">
+        <label for="inp-player-name">Your Full Name *</label>
+        <input
+          type="text"
+          id="inp-player-name"
+          placeholder="e.g. Aarav Sharma"
+          value="${state.savedPlayerName}"
+          autocomplete="name"
+          required
+        />
+      </div>
+
+      <div class="form-field">
+        <label for="inp-player-phone">Mobile Number (10 Digits) *</label>
+        <input
+          type="tel"
+          id="inp-player-phone"
+          placeholder="e.g. 9876543210"
+          value="${state.savedPlayerPhone}"
+          inputmode="numeric"
+          maxlength="14"
+          autocomplete="tel"
+          required
+        />
+      </div>
+
+      <div class="form-error hidden" id="score-form-error"></div>
+
+      <button type="submit" class="cta-btn submit-score-cta" id="btn-confirm-score-submit">
+        🎯 Submit &amp; Reveal My Score →
+      </button>
+    </form>
+
+    <div class="submit-modal-secondary">
+      <button type="button" class="text-link-btn" id="btn-keep-playing">← Keep Playing for Higher Score</button>
+      ${
+        exitUrl && servedCount === 0
+          ? `<a class="text-link-btn muted" href="${exitUrl}">Exit without playing</a>`
+          : ''
+      }
+    </div>
+  `,
+    { lockBackdropClose: Boolean(exitUrl) }
+  );
+
+  document.getElementById('btn-cancel-submit').addEventListener('click', closeModal);
+  document.getElementById('btn-keep-playing').addEventListener('click', closeModal);
+
+  const form = document.getElementById('score-submit-form');
+  const errEl = document.getElementById('score-form-error');
+  const submitBtn = document.getElementById('btn-confirm-score-submit');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const rawName = document.getElementById('inp-player-name').value.trim();
+    const rawPhone = document.getElementById('inp-player-phone').value.trim();
+    const cleanDigits = rawPhone.replace(/\D/g, '').replace(/^91(\d{10})$/, '$1').replace(/^0(\d{10})$/, '$1');
+
+    if (rawName.length < 2) {
+      errEl.textContent = 'Please enter your full name (at least 2 characters).';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    if (!/^\d{10}$/.test(cleanDigits)) {
+      errEl.textContent = 'Please enter a valid 10-digit mobile number.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    errEl.classList.add('hidden');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting Score...';
+
+    try {
+      const result = await submitPlayerScore({
+        name: rawName,
+        phone: cleanDigits,
+        score: state.score,
+        accuracyPct,
+        reputationPct: state.satisfactionAvg,
+        netProfit,
+        customersServed: servedCount,
+        level: getLevelInfo().current.level,
+        inviteCode: state.inviteCode || 'DIRECT'
+      });
+
+      state.savedPlayerName = rawName;
+      state.savedPlayerPhone = cleanDigits;
+      state.scoreSubmitted = true;
+      state.lastSubmittedResult = result;
+      soundFX.chimeSuccess();
+      renderRevealedScoreModal(result, { exitUrl });
+    } catch (err) {
+      errEl.textContent = err.message || 'Could not save score. Please try again.';
+      errEl.classList.remove('hidden');
+      submitBtn.disabled = false;
+      submitBtn.textContent = '🎯 Submit & Reveal My Score →';
+    }
+  });
+}
+
+function renderRevealedScoreModal(result, { exitUrl = null } = {}) {
+  const entry = result.entry;
+  const topList = result.topEntries || [];
+
+  openModal(`
+    <div class="modal-head">
+      <h2>🎉 Score Submitted!</h2>
+      <span class="role-badge">Rank #${result.rank} of ${result.totalPlayers}</span>
+    </div>
+
+    <div class="revealed-score-hero">
+      <span class="revealed-player-tag">${entry.name} • 📱 ${entry.phone}</span>
+      <div class="revealed-big-score">${entry.score.toLocaleString('en-IN')} <small>PTS</small></div>
+      <span class="revealed-rank-pill">🏆 Leaderboard Rank #${result.rank}</span>
+    </div>
+
+    <div class="econ-trio">
+      <div class="econ-box"><span>Optical Accuracy</span><strong>${entry.accuracyPct}%</strong></div>
+      <div class="econ-box"><span>Reputation</span><strong>${entry.reputationPct}%</strong></div>
+      <div class="econ-box"><span>Net Profit</span><strong style="color:#15803d;">${entry.netProfit >= 0 ? '+' : '−'}₹${Math.abs(entry.netProfit)}</strong></div>
+    </div>
+
+    ${
+      topList.length > 0
+        ? `
+      <div class="mini-lb-box">
+        <div class="modal-subhead">Live Top Leaderboard</div>
+        <div class="mini-lb-list">
+          ${topList
+            .slice(0, 5)
+            .map(
+              (row) => `
+            <div class="mini-lb-row ${row.id === entry.id ? 'me' : ''}">
+              <span><strong>#${row.rank}</strong> ${row.name}</span>
+              <strong>${row.score.toLocaleString('en-IN')} pts</strong>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    `
+        : ''
+    }
+
+    <div class="action-footer wrap-footer">
+      <a class="nav-btn" href="/admin.html" style="text-decoration:none;">🏆 View Full Leaderboard</a>
+      <div class="footer-right-btns">
+        <button type="button" class="nav-btn" id="btn-play-more">Continue Playing</button>
+        <a class="cta-btn" href="${exitUrl || '/'}" style="text-decoration:none;">🏠 Back to Home →</a>
+      </div>
+    </div>
+  `);
+
+  document.getElementById('btn-play-more').addEventListener('click', () => {
+    closeModal();
+    if (!state.endlessMode && state.customerIdx >= CUSTOMERS.length - 1 && state.salesHistory.length >= CUSTOMERS.length) {
+      state.endlessMode = true;
+      state.customerIdx += 1;
+      loadCustomer(generateWalkInCustomer(state.customerIdx));
+    }
+  });
+}
+
 function openDashboardModal() {
   const grossProfit = state.totalRevenue - state.totalCogs + state.totalTips;
   const marginPct = state.totalRevenue > 0 ? Math.round((grossProfit / state.totalRevenue) * 100) : 0;
 
   openModal(`
     <div class="modal-head">
-      <h2>📊 Store Ledger &amp; Performance</h2>
-      <button class="close-btn" id="btn-close-modal" aria-label="Close">✕</button>
+      <h2>📊 Store Ledger &amp; Score Log</h2>
+      <button type="button" class="close-btn" id="btn-close-modal" aria-label="Close">✕</button>
     </div>
 
     <div class="econ-trio">
+      <div class="econ-box"><span>Total Score</span><strong style="color:#d60b1a;">${state.score.toLocaleString('en-IN')} pts</strong></div>
       <div class="econ-box"><span>Revenue</span><strong>₹${state.totalRevenue}</strong></div>
-      <div class="econ-box"><span>Lens + Frame Cost</span><strong>₹${state.totalCogs}</strong></div>
       <div class="econ-box"><span>Net Profit + Tips</span><strong style="color:${grossProfit >= 0 ? '#15803d' : '#b91c1c'};">${grossProfit >= 0 ? '+' : '−'}₹${Math.abs(grossProfit)}</strong></div>
     </div>
 
@@ -732,45 +1116,27 @@ function openDashboardModal() {
       state.salesHistory.length === 0
         ? '<div class="guide-strip">No sales rung up yet — fit a lens &amp; frame from the shelves to serve your first customer!</div>'
         : `
-          <div class="chart-card">
-            <div class="chart-title">Profit &amp; Reputation by Customer</div>
-            <div class="mini-bars">
-              ${state.salesHistory
-                .map((r) => {
-                  const barH = Math.max(8, Math.min(54, Math.round((Math.max(0, r.profit) / 300) * 54)));
-                  return `
-                    <div class="mini-bar-col">
-                      <span class="mini-bar-val">${r.accepted ? `+₹${r.profit}` : 'Walked'}</span>
-                      <div class="mini-bar-fill ${r.accepted ? '' : 'missed'}" style="height:${barH}px;"></div>
-                      <span class="mini-bar-name">${r.name.split(' ')[0]}</span>
-                      <span class="mini-bar-sat">${r.satisfaction}%</span>
-                    </div>
-                  `;
-                })
-                .join('')}
-            </div>
+          <div class="table-scroll-wrap">
+            <table class="history-table">
+              <thead><tr><th>Customer</th><th>Rx</th><th>Sold</th><th>Profit</th><th>Score</th></tr></thead>
+              <tbody>
+                ${state.salesHistory
+                  .map(
+                    (r) =>
+                      `<tr>
+                        <td>${r.name}</td>
+                        <td>${r.condition}</td>
+                        <td>${r.accepted ? `₹${r.price}` : '—'}</td>
+                        <td style="color:${r.profit > 0 ? '#15803d' : '#b91c1c'}; font-weight:800;">
+                          ${r.accepted ? `+₹${r.profit}` : '₹0'}
+                        </td>
+                        <td style="color:#d60b1a; font-weight:900;">+${r.points || 0}</td>
+                      </tr>`
+                  )
+                  .join('')}
+              </tbody>
+            </table>
           </div>
-
-          <table class="history-table">
-            <thead><tr><th>Customer</th><th>Rx</th><th>Cost</th><th>Sold</th><th>Profit</th><th>Sat.</th></tr></thead>
-            <tbody>
-              ${state.salesHistory
-                .map(
-                  (r) =>
-                    `<tr>
-                      <td>${r.name}</td>
-                      <td>${r.condition}</td>
-                      <td>₹${r.cost}</td>
-                      <td>${r.accepted ? `₹${r.price}` : '—'}</td>
-                      <td style="color:${r.profit > 0 ? '#15803d' : '#b91c1c'}; font-weight:800;">
-                        ${r.accepted ? `+₹${r.profit}` : '₹0'}
-                      </td>
-                      <td>${r.satisfaction}%</td>
-                    </tr>`
-                )
-                .join('')}
-            </tbody>
-          </table>
         `
     }
   `);
@@ -783,11 +1149,11 @@ function openUpgradesModal(onContinueAfterClose = null) {
   openModal(`
     <div class="modal-head">
       <h2>🏪 Shop Upgrades &amp; Supply Crates</h2>
-      <button class="close-btn" id="btn-close-modal" aria-label="Close">✕</button>
+      <button type="button" class="close-btn" id="btn-close-modal" aria-label="Close">✕</button>
     </div>
 
     <div class="guide-strip">
-      Store Cash: <strong>₹${state.storeCash.toLocaleString('en-IN')}</strong> — reinvest earnings into equipment &amp; wholesale crates!
+      Store Cash: <strong>₹${state.storeCash.toLocaleString('en-IN')}</strong> — lower costs &amp; higher budgets boost your profit score!
     </div>
 
     <div class="modal-subhead">Shop Equipment &amp; Merchandising</div>
@@ -800,7 +1166,7 @@ function openUpgradesModal(onContinueAfterClose = null) {
             <strong>${u.name}</strong> <span class="role-badge">${u.badge}</span>
             <p class="upgrade-desc">${u.description}</p>
           </div>
-          <button class="cta-btn" data-buy="${u.id}" ${owned || !affordable ? 'disabled' : ''}>
+          <button type="button" class="cta-btn" data-buy="${u.id}" ${owned || !affordable ? 'disabled' : ''}>
             ${owned ? 'Owned ✓' : `Buy ₹${u.cost}`}
           </button>
         </div>
@@ -814,7 +1180,7 @@ function openUpgradesModal(onContinueAfterClose = null) {
           <strong>3× Concave (−) Crate</strong>
           <p class="upgrade-desc">In stock: <strong>${state.inventory.concave}</strong> lenses</p>
         </div>
-        <button class="step-pill pack-btn" data-pack="concave" ${!canAffordPack ? 'disabled' : ''}>
+        <button type="button" class="step-pill pack-btn" data-pack="concave" ${!canAffordPack ? 'disabled' : ''}>
           Buy 3 · ₹${BULK_PACK.pricePerPack}
         </button>
       </div>
@@ -823,7 +1189,7 @@ function openUpgradesModal(onContinueAfterClose = null) {
           <strong>3× Convex (+) Crate</strong>
           <p class="upgrade-desc">In stock: <strong>${state.inventory.convex}</strong> lenses</p>
         </div>
-        <button class="step-pill pack-btn" data-pack="convex" ${!canAffordPack ? 'disabled' : ''}>
+        <button type="button" class="step-pill pack-btn" data-pack="convex" ${!canAffordPack ? 'disabled' : ''}>
           Buy 3 · ₹${BULK_PACK.pricePerPack}
         </button>
       </div>
@@ -845,6 +1211,8 @@ function openUpgradesModal(onContinueAfterClose = null) {
       state.upgrades.add(id);
       state.earnedRewards.add('innovator');
       state.xp += 30;
+      state.score += 150;
+      state.scoreSubmitted = false;
       soundFX.chimeSuccess();
       renderAll();
       openUpgradesModal(onContinueAfterClose);
@@ -860,6 +1228,8 @@ function openUpgradesModal(onContinueAfterClose = null) {
       state.inventory[shape] += BULK_PACK.units;
       state.earnedRewards.add('bulk_buyer');
       state.xp += 20;
+      state.score += 75;
+      state.scoreSubmitted = false;
       soundFX.chimeSuccess();
       renderAll();
       openUpgradesModal(onContinueAfterClose);
@@ -871,7 +1241,7 @@ function openEyeGuideModal() {
   openModal(`
     <div class="modal-head">
       <h2>👁️ Eye Lab — How Lenses Focus Light</h2>
-      <button class="close-btn" id="btn-close-modal" aria-label="Close">✕</button>
+      <button type="button" class="close-btn" id="btn-close-modal" aria-label="Close">✕</button>
     </div>
 
     <div class="eye-guide-grid">
@@ -886,11 +1256,11 @@ function openEyeGuideModal() {
     </div>
 
     <div class="guide-strip">
-      <strong>Power Formula:</strong> <strong>P = 1 / f (meters)</strong>. Stronger prescriptions (±3.0 D, ±4.0 D) bend light more sharply!
+      <strong>Scoring Tip:</strong> Pick the right lens type on the <strong>first try</strong> for a <strong>+450 pt</strong> optical accuracy bonus!
     </div>
 
     <div class="action-footer" style="justify-content:flex-end;">
-      <button class="cta-btn" id="btn-guide-back">Back to Shop →</button>
+      <button type="button" class="cta-btn" id="btn-guide-back">Back to Shop →</button>
     </div>
   `);
 
@@ -898,84 +1268,19 @@ function openEyeGuideModal() {
   document.getElementById('btn-guide-back').addEventListener('click', closeModal);
 }
 
-function openFinalSummaryModal() {
-  const netProfit = state.totalRevenue - state.totalCogs + state.totalTips;
-  const scienceScore = Math.round((state.accurateFirstTryCount / CUSTOMERS.length) * 100);
-  const financialScore = Math.min(100, Math.max(0, Math.round((netProfit / 750) * 100)));
-  const overall = Math.round(scienceScore * 0.35 + state.satisfactionAvg * 0.35 + financialScore * 0.3);
-  const rank =
-    overall >= 85 ? 'Master Eyewear Founder' : overall >= 68 ? 'Rising Optician' : 'Apprentice Shopkeeper';
+// Intercept Back / Portal navigation so players submit Name + Mobile & see their score before leaving!
+document.getElementById('btn-back-portal').addEventListener('click', (e) => {
+  if (!state.scoreSubmitted) {
+    e.preventDefault();
+    soundFX.tick(640);
+    openScoreSubmissionModal({ exitUrl: '/', reason: 'beforeBack' });
+  }
+});
 
-  openModal(`
-    <div class="modal-head">
-      <h2>🏆 Optic Emporium — Shift Complete!</h2>
-      <span class="role-badge">${rank}</span>
-    </div>
-
-    <p class="modal-lead">
-      You served all ${CUSTOMERS.length} customers! True eyewear entrepreneurship balances <strong>optical science</strong>, <strong>customer trust</strong>, and <strong>sustainable profit</strong>.
-    </p>
-
-    <div class="econ-trio">
-      <div class="econ-box"><span>Science Accuracy</span><strong>${scienceScore}%</strong></div>
-      <div class="econ-box"><span>Reputation</span><strong>${state.satisfactionAvg}%</strong></div>
-      <div class="econ-box"><span>Net Profit + Tips</span><strong style="color:#15803d;">+₹${netProfit}</strong></div>
-    </div>
-
-    <div class="guide-strip good">
-      Final Cash: <strong>₹${state.storeCash.toLocaleString('en-IN')}</strong> · Shop Level: <strong>Lv.${
-    getLevelInfo().current.level
-  }</strong> · Score: <strong>${overall}/100</strong>
-    </div>
-
-    <div class="modal-subhead">Badges &amp; Rewards (${state.earnedRewards.size}/${REWARDS.length})</div>
-    <div class="badges-grid">
-      ${REWARDS.map((r) => {
-        const earned = state.earnedRewards.has(r.id);
-        return `
-          <div class="badge-pill ${earned ? 'earned' : 'locked'}">
-            <span>${r.icon}</span>
-            <div>
-              <strong>${r.title}</strong>
-              <small>${r.desc}</small>
-            </div>
-          </div>
-        `;
-      }).join('')}
-    </div>
-
-    <div class="action-footer">
-      <button class="nav-btn" id="btn-restart-game">↻ New Shift</button>
-      <button class="cta-btn" id="btn-endless-mode">Continue Endless Walk-Ins →</button>
-    </div>
-  `);
-
-  document.getElementById('btn-restart-game').addEventListener('click', () => {
-    closeModal();
-    state.customerIdx = 0;
-    state.storeCash = 500;
-    state.satisfactionAvg = 80;
-    state.xp = 20;
-    state.streak = 0;
-    state.totalRevenue = 0;
-    state.totalCogs = 0;
-    state.totalTips = 0;
-    state.accurateFirstTryCount = 0;
-    state.salesHistory = [];
-    state.upgrades = new Set();
-    state.inventory = { concave: 0, convex: 0 };
-    state.earnedRewards = new Set();
-    state.endlessMode = false;
-    loadCustomer(CUSTOMERS[0]);
-  });
-
-  document.getElementById('btn-endless-mode').addEventListener('click', () => {
-    closeModal();
-    state.endlessMode = true;
-    state.customerIdx += 1;
-    loadCustomer(generateWalkInCustomer(state.customerIdx));
-  });
-}
+document.getElementById('btn-submit-score').addEventListener('click', () => {
+  soundFX.tick(680);
+  openScoreSubmissionModal({ exitUrl: null, reason: 'manual' });
+});
 
 document.getElementById('btn-eye-guide').addEventListener('click', () => {
   soundFX.tick(640);
@@ -994,7 +1299,10 @@ document.getElementById('btn-sound').addEventListener('click', (e) => {
   e.target.textContent = soundFX.muted ? '🔇' : '🔊';
 });
 document.getElementById('modal-backdrop').addEventListener('click', (e) => {
-  if (e.target.id === 'modal-backdrop') closeModal();
+  if (e.target.id === 'modal-backdrop' && e.currentTarget.dataset.locked !== '1') {
+    closeModal();
+  }
 });
 
+setupMobileAutoLandscape();
 loadCustomer(CUSTOMERS[0]);
