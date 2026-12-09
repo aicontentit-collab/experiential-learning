@@ -4,14 +4,16 @@
  * and calibrated eyeglass anchors.
  */
 
+const V = '?v=in2';
+
 export const SHOPKEEPER_CLIPS = {
-  welcome: '/assets/voices/shopkeeper_welcome.mp3',
-  askBudget: '/assets/voices/shopkeeper_ask_budget.mp3',
+  welcome: `/assets/voices/shopkeeper_welcome.mp3${V}`,
+  askBudget: `/assets/voices/shopkeeper_ask_budget.mp3${V}`,
   billForPrice(price) {
     const known = [290, 330, 360, 410, 460, 520];
     return known.includes(price)
-      ? `/assets/voices/shopkeeper_bill_${price}.mp3`
-      : '/assets/voices/shopkeeper_bill_generic.mp3';
+      ? `/assets/voices/shopkeeper_bill_${price}.mp3${V}`
+      : `/assets/voices/shopkeeper_bill_generic.mp3${V}`;
   }
 };
 
@@ -31,10 +33,10 @@ export const CUSTOMERS = [
     billConfirmSpeech: '"Yeah, you can do it! Every letter on the chart looks crystal clear now!"',
     billWarnSpeech: '"Okay, yeah you can bill it, thank you!"',
     voiceClips: {
-      problem: '/assets/voices/aarav_problem.mp3',
-      budget: '/assets/voices/aarav_budget.mp3',
-      billOk: '/assets/voices/aarav_bill_ok.mp3',
-      billWarn: '/assets/voices/aarav_bill_warn.mp3'
+      problem: `/assets/voices/aarav_problem.mp3${V}`,
+      budget: `/assets/voices/aarav_budget.mp3${V}`,
+      billOk: `/assets/voices/aarav_bill_ok.mp3${V}`,
+      billWarn: `/assets/voices/aarav_bill_warn.mp3${V}`
     },
     complaint:
       '"Hi! When I sit on the back bench in class, the distant chalkboard looks super blurry. Help me find the perfect glasses!"',
@@ -67,10 +69,10 @@ export const CUSTOMERS = [
     billConfirmSpeech: '"Yeah, you can do it! Reading up close feels super sharp and comfortable now!"',
     billWarnSpeech: '"Alright, yeah you can go ahead and bill it!"',
     voiceClips: {
-      problem: '/assets/voices/rohan_problem.mp3',
-      budget: '/assets/voices/rohan_budget.mp3',
-      billOk: '/assets/voices/rohan_bill_ok.mp3',
-      billWarn: '/assets/voices/rohan_bill_warn.mp3'
+      problem: `/assets/voices/rohan_problem.mp3${V}`,
+      budget: `/assets/voices/rohan_budget.mp3${V}`,
+      billOk: `/assets/voices/rohan_bill_ok.mp3${V}`,
+      billWarn: `/assets/voices/rohan_bill_warn.mp3${V}`
     },
     complaint:
       '"Hey! I can see across the ground clearly, but reading books and notes up close makes everything blurry. Help me find the perfect glasses!"',
@@ -103,10 +105,10 @@ export const CUSTOMERS = [
     billConfirmSpeech: '"Yeah, you can do it! Even the smallest bottom row on the chart is razor sharp!"',
     billWarnSpeech: '"Sure, yeah you can go ahead and bill it!"',
     voiceClips: {
-      problem: '/assets/voices/kabir_problem.mp3',
-      budget: '/assets/voices/kabir_budget.mp3',
-      billOk: '/assets/voices/kabir_bill_ok.mp3',
-      billWarn: '/assets/voices/kabir_bill_warn.mp3'
+      problem: `/assets/voices/kabir_problem.mp3${V}`,
+      budget: `/assets/voices/kabir_budget.mp3${V}`,
+      billOk: `/assets/voices/kabir_bill_ok.mp3${V}`,
+      billWarn: `/assets/voices/kabir_bill_warn.mp3${V}`
     },
     complaint:
       '"Hello! Across our robotics lab, the far projector screen and distant boards look really blurry. Help me find the perfect glasses!"',

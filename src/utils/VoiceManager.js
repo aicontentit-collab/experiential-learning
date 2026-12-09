@@ -45,7 +45,7 @@ class VoiceManager {
       try {
         // Unlock HTML5 Audio element on user gesture
         this._audio.muted = true;
-        this._audio.src = '/assets/voices/shopkeeper_welcome.mp3';
+        this._audio.src = '/assets/voices/shopkeeper_welcome.mp3?v=in2';
         const p = this._audio.play();
         if (p && typeof p.then === 'function') {
           p.then(() => {
@@ -191,12 +191,14 @@ class VoiceManager {
         const utter = new SpeechSynthesisUtterance(smoothText);
         const voices = window.speechSynthesis.getVoices() || [];
         const preferred =
-          voices.find((v) => /google us english|google uk english/i.test(v.name)) ||
-          voices.find((v) => /samantha/i.test(v.name) && roleKey === 'shopkeeper') ||
+          voices.find((v) => /en[-_]IN/i.test(v.lang)) ||
+          voices.find((v) => /rishi|lekha|india/i.test(v.name)) ||
           voices.find((v) => /^en/i.test(v.lang));
         if (preferred) {
           utter.voice = preferred;
           utter.lang = preferred.lang;
+        } else {
+          utter.lang = 'en-IN';
         }
         utter.pitch = 1.0;
         utter.rate = 1.0;
