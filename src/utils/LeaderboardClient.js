@@ -18,6 +18,13 @@ export const GAME_CATALOG = {
     icon: '👁️',
     path: '/sims/eye-explorer.html'
   },
+  'digestive-explorer': {
+    id: 'digestive-explorer',
+    title: '3D Human Digestive System',
+    shortTitle: '3D Digestive System',
+    icon: '🍽️',
+    path: '/sims/digestive-explorer.html'
+  },
   'unit-economics': {
     id: 'unit-economics',
     title: 'Unit Economics & Break-Even Lab',

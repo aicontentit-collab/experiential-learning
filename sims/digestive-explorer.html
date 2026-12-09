@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Human Digestive System Explorer</title>
+    <script>
+      if (location.hostname === 'play-challenge-arena.vercel.app' || location.pathname.indexOf('/s/') === 0) {
+        document.documentElement.classList.add('locked-session');
+      }
+    </script>
+    <style>html.locked-session .portal-link-btn { display: none !important; }</style>
+  </head>
+  <body>
+    <div class="sim-app">
+      <canvas id="sim-canvas"></canvas>
+      <svg id="labels-svg" class="labels-svg"></svg>
+      <div id="labels-layer" class="labels-layer"></div>
+
+      <div class="sim-hud">
+        <header class="sim-top-bar">
+          <div class="sim-brand">
+            <span class="sim-brand-badge">Interactive 3D</span>
+            <h1>🍽️ 3D Human Digestive System</h1>
+          </div>
+
+          <div class="top-right-actions">
+            <button class="labels-toggle-btn active" id="btn-body-shell" type="button">👤 Body: ON</button>
+            <button class="labels-toggle-btn" id="btn-isolate" type="button">🎯 Isolate: OFF</button>
+            <button class="labels-toggle-btn" id="btn-labels" type="button">🏷️ Labels: OFF</button>
+            <button class="labels-toggle-btn" id="btn-reset" type="button">↺ Reset View</button>
+            <a class="portal-link-btn" href="/">← Back to Portal</a>
+          </div>
+        </header>
+
+        <div class="sim-workspace">
+          <div class="flow-bar digestive-flow-bar" role="tablist" aria-label="Digestive journey stages">
+            <button class="flow-step-btn active" data-stage="select" type="button">
+              <span class="flow-step-num">1</span> Select Food
+            </button>
+            <button class="flow-step-btn" data-stage="mouth" type="button">
+              <span class="flow-step-num">2</span> Mouth
+            </button>
+            <button class="flow-step-btn" data-stage="oesophagus" type="button">
+              <span class="flow-step-num">3</span> Oesophagus
+            </button>
+            <button class="flow-step-btn" data-stage="stomach" type="button">
+              <span class="flow-step-num">4</span> Stomach
+            </button>
+            <button class="flow-step-btn" data-stage="smallIntestine" type="button">
+              <span class="flow-step-num">5</span> Small Intestine
+            </button>
+            <button class="flow-step-btn" data-stage="largeIntestine" type="button">
+              <span class="flow-step-num">6</span> Large Intestine
+            </button>
+          </div>
+
+          <aside class="light-panel sim-side-panel digestive-side-panel">
+            <div class="food-status-strip" id="food-status-strip"></div>
+
+            <div class="inspector-box" id="inspector-box">
+              <strong>Step 1 · Select Your Food</strong>
+              <p>Choose a food item to feed our 3D human model and trace its complete journey through the digestive tract. Drag to rotate or click any organ!</p>
+            </div>
+
+            <div id="stage-activity-box" class="stage-activity-box"></div>
+
+            <div class="stage-nav-row">
+              <button class="flow-prev-btn hidden" id="btn-prev-stage" type="button">← Prev</button>
+              <button class="flow-next-btn" id="btn-next-stage" type="button">
+                🍽️ Feed &amp; Start in Mouth →
+              </button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/sims/digestive-explorer.js"></script>
+  </body>
+</html>

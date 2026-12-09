@@ -11,6 +11,7 @@ export default defineConfig({
         admin: resolve(import.meta.dirname, 'admin.html'),
         eyewearEntrepreneur: resolve(import.meta.dirname, 'games/eyewear-entrepreneur.html'),
         eyeExplorer: resolve(import.meta.dirname, 'sims/eye-explorer.html'),
+        digestiveExplorer: resolve(import.meta.dirname, 'sims/digestive-explorer.html'),
         unitEconomics: resolve(import.meta.dirname, 'sims/unit-economics.html')
       }
     }

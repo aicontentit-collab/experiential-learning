@@ -177,7 +177,7 @@ function renderTable() {
       const rankCls = rank === 1 ? 'r1' : rank === 2 ? 'r2' : rank === 3 ? 'r3' : '';
       const medal = rank === 1 ? '🥇 ' : rank === 2 ? '🥈 ' : rank === 3 ? '🥉 ' : '#';
       const gameMeta = resolveGameMeta(row.gameId);
-      const hasProfit = gameMeta.id !== 'eye-explorer';
+      const hasProfit = gameMeta.id !== 'eye-explorer' && gameMeta.id !== 'digestive-explorer';
       const profitVal = Number(row.netProfit || 0);
       const profitStr = hasProfit
         ? `${profitVal >= 0 ? '+' : '−'}₹${Math.abs(profitVal).toLocaleString('en-IN')}`
@@ -243,6 +243,7 @@ const titleInputEl = document.getElementById('inp-invite-title');
 const PLACEHOLDERS_BY_GAME = {
   'eyewear-entrepreneur': 'e.g. Grade 7 Section A — Optic Emporium Challenge',
   'eye-explorer': 'e.g. Grade 7 Biology — 3D Human Eye Exploration',
+  'digestive-explorer': 'e.g. Grade 5 Science — 3D Human Digestive System',
   'unit-economics': 'e.g. Entrepreneurship Club — Break-Even Lab'
 };
 

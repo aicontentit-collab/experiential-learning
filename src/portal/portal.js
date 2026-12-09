@@ -45,6 +45,60 @@ function eyeModelSVG() {
   `;
 }
 
+function digestiveModelSVG() {
+  return `
+    <svg class="light-thumb-svg" viewBox="0 0 360 190" aria-hidden="true">
+      <defs>
+        <radialGradient id="digBgGlow" cx="50%" cy="50%" r="55%">
+          <stop offset="0%" stop-color="#e0d6c6" stop-opacity="0.85"/>
+          <stop offset="100%" stop-color="#c9bfb0" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="torsoGlass" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#f0f9ff" stop-opacity="0.78"/>
+          <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.28"/>
+        </linearGradient>
+        <linearGradient id="liverGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#8b2630"/>
+          <stop offset="100%" stop-color="#4c1016"/>
+        </linearGradient>
+        <linearGradient id="stomachGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#cf535e"/>
+          <stop offset="100%" stop-color="#85222c"/>
+        </linearGradient>
+        <linearGradient id="colonGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#963e44"/>
+          <stop offset="100%" stop-color="#5c1d22"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="180" cy="96" rx="112" ry="82" fill="url(#digBgGlow)"/>
+      <ellipse cx="180" cy="176" rx="68" ry="8" fill="#bfb29f" opacity="0.55"/>
+      <!-- Translucent 3D Human Torso Silhouette -->
+      <path d="M156,18 C156,9 204,9 204,18 L202,34 C224,38 238,52 236,76 L232,158 C231,168 129,168 128,158 L124,76 C122,52 136,38 158,34 Z"
+        fill="url(#torsoGlass)" stroke="#94a3b8" stroke-width="1.6"/>
+      <!-- Oesophagus -->
+      <path d="M180,22 L180,68 C180,74 186,76 192,76" fill="none" stroke="#c7525b" stroke-width="7" stroke-linecap="round"/>
+      <!-- Bi-lobed Deep Maroon Liver & Emerald Gallbladder -->
+      <path d="M138,76 C138,62 162,60 184,68 C178,80 156,88 138,88 Z" fill="url(#liverGrad)" stroke="#3f0c12" stroke-width="1.2"/>
+      <ellipse cx="160" cy="86" rx="7" ry="4.5" transform="rotate(-18 160 86)" fill="#1b7f4b"/>
+      <!-- Golden Pancreas -->
+      <ellipse cx="184" cy="96" rx="18" ry="6" transform="rotate(-8 184 96)" fill="#e0a445" stroke="#a16207" stroke-width="1"/>
+      <!-- J-Shaped Crimson Stomach -->
+      <path d="M188,70 C208,68 218,84 210,98 C202,110 182,106 175,98 C182,92 190,82 188,70 Z"
+        fill="url(#stomachGrad)" stroke="#6e1922" stroke-width="1.3"/>
+      <!-- Haustrated Large Intestine Frame + Rectum -->
+      <path d="M148,150 L146,112 C146,104 214,104 214,112 L212,148 C212,154 180,152 180,158 L180,170"
+        fill="none" stroke="url(#colonGrad)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Coiled Terracotta Small Intestine -->
+      <path d="M162,118 C174,114 198,118 196,125 C194,132 164,127 164,134 C164,141 196,136 195,143 C194,149 166,148 160,146"
+        fill="none" stroke="#d46b5e" stroke-width="7.5" stroke-linecap="round"/>
+      <!-- Glowing Food Bolus & Nutrient Orbs -->
+      <circle cx="180" cy="48" r="3.6" fill="#facc15"/>
+      <circle cx="204" cy="86" r="4" fill="#a3e635"/>
+      <circle cx="179" cy="130" r="3.2" fill="#38bdf8"/>
+    </svg>
+  `;
+}
+
 function econLabSVG() {
   return `
     <svg class="light-thumb-svg" viewBox="0 0 360 190" aria-hidden="true">
@@ -96,6 +150,21 @@ const PORTAL_APPS = [
     cta: 'Open 3D Eye →'
   },
   {
+    id: 'digestive-explorer',
+    title: '3D Human Digestive System',
+    href: '/sims/digestive-explorer.html',
+    category: 'sim3d',
+    featured: false,
+    badge: '3D MODEL • HIGH GRAPHIC',
+    subject: 'Biology • Human Digestion',
+    thumbType: 'svg',
+    svgFn: digestiveModelSVG,
+    description:
+      'Feed 8 foods to a translucent 3D human body and trace every step — Mouth chewing & saliva, Oesophagus peristalsis, Stomach chyme, Small Intestine Villi zoom, and Colon water absorption.',
+    outcomes: ['6-Stage Journey', 'Peristalsis & Chyme', '3D Villi Zoom'],
+    cta: 'Open 3D Digestive →'
+  },
+  {
     id: 'unit-economics',
     title: 'Unit Economics & Break-Even Lab',
     href: '/sims/unit-economics.html',
@@ -129,6 +198,8 @@ function renderCatalog(filterCat = 'all') {
 
   const grid = document.getElementById('catalog-grid');
   const items = filterCat === 'all' ? PORTAL_APPS : PORTAL_APPS.filter((a) => a.category === filterCat);
+  const nonFeaturedCount = items.filter((a) => !a.featured).length;
+  grid.classList.toggle('two-col', nonFeaturedCount === 2);
 
   grid.innerHTML = items
     .map((app) => {
