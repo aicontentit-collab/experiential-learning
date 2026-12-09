@@ -13,17 +13,17 @@
   </head>
   <body>
     <div id="app">
-      <!-- 3-Layer Depth-Composited Store World + Clickable Shelves + Wall Chart -->
+      <!-- Depth-Composited Store World + Customer Walk-In + Shopkeeper & POS Billing Machine -->
       <div id="store-stage" class="store-stage"></div>
 
-      <!-- Full-Environment First-Person Customer POV Overlay -->
+      <!-- 3-Column Realistic Eyeglass Reading Frame, Vision Board & Ray Convergence Studio -->
       <div id="pov-overlay" class="pov-overlay hidden"></div>
 
       <!-- Floating Coins / XP / Score Popups -->
       <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
 
       <div class="hud-shell">
-        <!-- Gamified Top HUD -->
+        <!-- Gamified Top HUD (Restored Level, XP, Store Cash, Reputation & Upgrades!) -->
         <header class="top-bar">
           <div class="top-left-cluster">
             <div class="brand-level-pill">
@@ -51,19 +51,14 @@
               <span class="metric-label">REPUTATION</span>
               <div class="sat-meter-row">
                 <div class="sat-track">
-                  <div class="sat-fill" id="sat-bar" style="width: 80%"></div>
+                  <div class="sat-fill" id="sat-bar" style="width: 90%"></div>
                 </div>
-                <strong class="metric-val" id="stat-sat">80%</strong>
+                <strong class="metric-val" id="stat-sat">90%</strong>
               </div>
             </div>
 
-            <div class="metric-pill streak-pill hidden" id="streak-pill">
-              <span class="metric-label">STREAK</span>
-              <strong class="metric-val flame" id="stat-streak">🔥 ×2</strong>
-            </div>
-
             <div class="metric-pill queue-pill">
-              <span class="metric-label">SHIFT QUEUE</span>
+              <span class="metric-label">CUSTOMERS</span>
               <div class="queue-row" id="queue-pips"></div>
             </div>
           </div>
@@ -71,16 +66,16 @@
           <div class="top-right-cluster">
             <a class="nav-btn portal-back-btn" href="/" id="btn-back-portal" style="text-decoration:none;">← Back</a>
             <button class="nav-btn submit-score-nav-btn" id="btn-submit-score" type="button">🏆 Submit Score</button>
-            <button class="nav-btn" id="btn-eye-guide" type="button">👁️ <span class="nav-lbl">Eye Lab</span></button>
+            <button class="nav-btn" id="btn-eye-guide" type="button">👁️ <span class="nav-lbl">Lens Guide</span></button>
             <button class="nav-btn" id="btn-dashboard" type="button">📊 <span class="nav-lbl">Ledger</span></button>
             <button class="nav-btn upgrade-btn" id="btn-upgrades" type="button">
               🏪 <span class="nav-lbl">Upgrades</span> <span class="notif-badge" id="upgrade-badge">!</span>
             </button>
-            <button class="nav-btn" id="btn-sound" type="button" aria-label="Toggle sound">🔊</button>
+            <button class="nav-btn" id="btn-sound" type="button" aria-label="Toggle voice &amp; music" title="Toggle voice &amp; background music">🔊</button>
           </div>
         </header>
 
-        <!-- Bottom-Right Sleek Counter Action Tray (Docked cleanly below stage on Mobile!) -->
+        <!-- Bottom-Right Story Action Tray -->
         <div class="workspace-row">
           <div class="left-spacer"></div>
           <main class="right-counter-dock">
@@ -89,7 +84,7 @@
         </div>
       </div>
 
-      <!-- Game Modals -->
+      <!-- Game Modals (Welcome, 12-Frame Catalog + Cost/Profit Confirm Popup, POS Receipt, Store Upgrades, Leaderboard) -->
       <div class="modal-backdrop hidden" id="modal-backdrop">
         <div class="cream-card modal-box" id="modal-box" role="dialog" aria-modal="true"></div>
       </div>

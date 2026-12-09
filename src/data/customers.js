@@ -1,157 +1,172 @@
 /**
- * Five progressive customer scenarios (Grades 5-8 MVP scope)
- * with pre-established prescriptions, Rupee (₹) budgets & costs,
- * custom illustrated portrait paths, calibrated glasses anchor coords,
- * plus endless walk-in generator after completing the 5 story customers.
+ * Three young-age student customer scenarios (zero elderly characters)
+ * paired with studio-mastered continuous Neural MP3 voice clips, Rupee (₹) budgets,
+ * and calibrated eyeglass anchors.
  */
+
+export const SHOPKEEPER_CLIPS = {
+  welcome: '/assets/voices/shopkeeper_welcome.mp3',
+  askBudget: '/assets/voices/shopkeeper_ask_budget.mp3',
+  billForPrice(price) {
+    const known = [290, 330, 360, 410, 460, 520];
+    return known.includes(price)
+      ? `/assets/voices/shopkeeper_bill_${price}.mp3`
+      : '/assets/voices/shopkeeper_bill_generic.mp3';
+  }
+};
 
 export const CUSTOMERS = [
   {
     id: 'aarav',
     name: 'Aarav',
     role: 'Grade 6 Student',
+    voiceProfile: 'aarav',
     portraitUrl: '/assets/aarav.jpg',
     heightPct: 58,
     glassesAnchor: { leftPct: 50.0, topPct: 33.9, widthPct: 25.5 },
+    problemSummary: 'Distant chalkboard & far signs look blurry (close books are clear)',
+    problemSpeech:
+      '"Hi! When I sit on the back bench in class, the distant chalkboard looks super blurry. Help me find the perfect glasses!"',
+    budgetSpeech: '"My budget for the lenses and frame is 340 rupees."',
+    billConfirmSpeech: '"Yeah, you can do it! Every letter on the chart looks crystal clear now!"',
+    billWarnSpeech: '"Okay, yeah you can bill it, thank you!"',
+    voiceClips: {
+      problem: '/assets/voices/aarav_problem.mp3',
+      budget: '/assets/voices/aarav_budget.mp3',
+      billOk: '/assets/voices/aarav_bill_ok.mp3',
+      billWarn: '/assets/voices/aarav_bill_warn.mp3'
+    },
     complaint:
-      '"Hi! When I sit at the back of my classroom, the chalkboard and distant bus signs look super blurry!"',
+      '"Hi! When I sit on the back bench in class, the distant chalkboard looks super blurry. Help me find the perfect glasses!"',
     condition: 'Myopia',
     conditionFull: 'Myopia (Nearsightedness)',
     prescriptionD: -2.0,
     prescriptionLabel: '−2.0 D',
-    maxBudget: 400,
-    baseCost: 200,
+    maxBudget: 340,
+    baseCost: 180,
     requiredLens: 'concave',
     requiredPower: 2.0,
     focusLocation: 'front',
     axialLengthMm: 25.0,
     viewType: 'distant',
     viewScene: 'chalkboard',
-    bioHint: 'Aarav’s eyeball is slightly elongated, so distant light rays focus in front of his retina.'
-  },
-  {
-    id: 'meera',
-    name: 'Grandma Meera',
-    role: 'Home Baker & Reader',
-    portraitUrl: '/assets/meera.jpg',
-    heightPct: 64,
-    glassesAnchor: { leftPct: 50.0, topPct: 23.3, widthPct: 22.4 },
-    complaint:
-      '"Hello dear! I can see street trees outside clearly, but the tiny recipes in my cookbook blur right up close!"',
-    condition: 'Hypermetropia',
-    conditionFull: 'Hypermetropia (Farsightedness)',
-    prescriptionD: +2.0,
-    prescriptionLabel: '+2.0 D',
-    maxBudget: 450,
-    baseCost: 200,
-    requiredLens: 'convex',
-    requiredPower: 2.0,
-    focusLocation: 'behind',
-    axialLengthMm: 22.9,
-    viewType: 'near',
-    viewScene: 'cookbook',
-    bioHint: 'Meera’s eye focuses near light behind the retina, so she needs extra converging power.'
+    bioHint: 'Aarav’s eyeball is elongated, so distant light rays focus in front of his retina.'
   },
   {
     id: 'rohan',
     name: 'Rohan',
-    role: 'Grade 8 Cricketer',
+    role: 'Grade 8 Student',
+    voiceProfile: 'rohan',
     portraitUrl: '/assets/rohan.jpg',
     heightPct: 63,
     glassesAnchor: { leftPct: 50.0, topPct: 27.5, widthPct: 23.8 },
+    problemSummary: 'Close-up books & notes blur together (distant view is clear)',
+    problemSpeech:
+      '"Hey! I can see across the ground clearly, but reading books and notes up close makes everything blurry. Help me find the perfect glasses!"',
+    budgetSpeech: '"My budget for the lenses and frame is 420 rupees."',
+    billConfirmSpeech: '"Yeah, you can do it! Reading up close feels super sharp and comfortable now!"',
+    billWarnSpeech: '"Alright, yeah you can go ahead and bill it!"',
+    voiceClips: {
+      problem: '/assets/voices/rohan_problem.mp3',
+      budget: '/assets/voices/rohan_budget.mp3',
+      billOk: '/assets/voices/rohan_bill_ok.mp3',
+      billWarn: '/assets/voices/rohan_bill_warn.mp3'
+    },
     complaint:
-      '"On the cricket ground, the distant scoreboard and boundary lights smear together! Can you sharpen my distance view?"',
-    condition: 'Myopia',
-    conditionFull: 'Myopia (Nearsightedness)',
-    prescriptionD: -3.0,
-    prescriptionLabel: '−3.0 D',
-    maxBudget: 540,
-    baseCost: 240,
-    requiredLens: 'concave',
-    requiredPower: 3.0,
-    focusLocation: 'front',
-    axialLengthMm: 25.6,
-    viewType: 'distant',
-    viewScene: 'scoreboard',
-    bioHint: 'Light from the distant scoreboard converges deep in front of Rohan’s retina.'
-  },
-  {
-    id: 'ananya',
-    name: 'Ms. Ananya',
-    role: 'Science Teacher',
-    portraitUrl: '/assets/ananya.jpg',
-    heightPct: 65,
-    glassesAnchor: { leftPct: 49.8, topPct: 30.5, widthPct: 23.2 },
-    complaint:
-      '"Reading my students’ lab notebooks at my desk strains my eyes unless I stretch my arms way out!"',
+      '"Hey! I can see across the ground clearly, but reading books and notes up close makes everything blurry. Help me find the perfect glasses!"',
     condition: 'Hypermetropia',
     conditionFull: 'Hypermetropia (Farsightedness)',
-    prescriptionD: +3.0,
-    prescriptionLabel: '+3.0 D',
-    maxBudget: 600,
-    baseCost: 240,
+    prescriptionD: +2.5,
+    prescriptionLabel: '+2.5 D',
+    maxBudget: 420,
+    baseCost: 190,
     requiredLens: 'convex',
-    requiredPower: 3.0,
+    requiredPower: 2.5,
     focusLocation: 'behind',
-    axialLengthMm: 22.4,
+    axialLengthMm: 22.6,
     viewType: 'near',
     viewScene: 'notebook',
-    bioHint: 'Ms. Ananya needs a strong +3.0 D converging lens to pull near text focus forward onto the retina.'
+    bioHint: 'Near light focuses behind Rohan’s retina, so he needs a converging Convex (+) lens.'
   },
   {
     id: 'kabir',
     name: 'Kabir',
-    role: 'Robotics Club Lead',
+    role: 'Grade 9 Robotics Student',
+    voiceProfile: 'kabir',
     portraitUrl: '/assets/kabir.jpg',
     heightPct: 62,
     glassesAnchor: { leftPct: 49.9, topPct: 31.8, widthPct: 25.0 },
+    problemSummary: 'Far projector screen & distant lab boards look very blurry',
+    problemSpeech:
+      '"Hello! Across our robotics lab, the far projector screen and distant boards look really blurry. Help me find the perfect glasses!"',
+    budgetSpeech: '"I have a budget of 500 rupees for my lenses and frame."',
+    billConfirmSpeech: '"Yeah, you can do it! Even the smallest bottom row on the chart is razor sharp!"',
+    billWarnSpeech: '"Sure, yeah you can go ahead and bill it!"',
+    voiceClips: {
+      problem: '/assets/voices/kabir_problem.mp3',
+      budget: '/assets/voices/kabir_budget.mp3',
+      billOk: '/assets/voices/kabir_bill_ok.mp3',
+      billWarn: '/assets/voices/kabir_bill_warn.mp3'
+    },
     complaint:
-      '"Across the robotics hall, the projection screen and far bus numbers are super fuzzy! My optometrist gave me −4.0 D."',
+      '"Hello! Across our robotics lab, the far projector screen and distant boards look really blurry. Help me find the perfect glasses!"',
     condition: 'Myopia',
-    conditionFull: 'High Myopia (Nearsightedness)',
-    prescriptionD: -4.0,
-    prescriptionLabel: '−4.0 D',
-    maxBudget: 680,
-    baseCost: 280,
+    conditionFull: 'Myopia (Nearsightedness)',
+    prescriptionD: -3.5,
+    prescriptionLabel: '−3.5 D',
+    maxBudget: 500,
+    baseCost: 210,
     requiredLens: 'concave',
-    requiredPower: 4.0,
+    requiredPower: 3.5,
     focusLocation: 'front',
-    axialLengthMm: 26.2,
+    axialLengthMm: 25.9,
     viewType: 'distant',
-    viewScene: 'bus',
-    bioHint: 'At −4.0 D, Kabir’s elongated globe needs a strong diverging lens to push focus back onto the fovea.'
+    viewScene: 'scoreboard',
+    bioHint: 'Kabir needs a −3.5 D Concave diverging lens to push focus back onto his retina.'
   }
 ];
 
 export function generateWalkInCustomer(idx) {
-  const templates = CUSTOMERS;
-  const base = templates[idx % templates.length];
-  const names = ['Diya', 'Vikram', 'Zoya', 'Ishaan', 'Tara', 'Nikhil'];
-  const roles = ['Grade 7 Artist', 'Music Teacher', 'Badminton Player', 'Librarian', 'Chess Captain', 'Photographer'];
+  const base = CUSTOMERS[idx % CUSTOMERS.length];
+  const youngNames = ['Vihaan', 'Arjun', 'Reyansh'];
+  const youngRoles = ['Grade 7 Student', 'Junior Coder', 'School Athlete'];
   const isMyopia = idx % 2 === 0;
-  const power = [1.0, 2.0, 3.0, 4.0][(idx + 1) % 4];
+  const power = [1.5, 2.0, 3.0, 3.5][idx % 4];
   const rx = isMyopia ? -power : power;
-  const baseCost = 180 + power * 25;
+  const budget = [340, 420, 500][idx % 3];
+  const matchedVoiceCustomer = CUSTOMERS.find((c) => c.maxBudget === budget) || base;
 
   return {
     ...base,
     id: `walkin-${idx}`,
-    name: names[idx % names.length],
-    role: roles[idx % roles.length],
-    complaint: isMyopia
-      ? `"Hi! Distant signs and street boards look fuzzy at ${power.toFixed(1)} D — can you fit the right glasses?"`
-      : `"Hello! Close-up books and labels strain my eyes unless I hold them far away!"`,
+    name: youngNames[idx % youngNames.length],
+    role: youngRoles[idx % youngRoles.length],
+    problemSummary: isMyopia
+      ? 'Distant classroom board & far signs look blurry'
+      : 'Close-up textbooks & reading notes look blurry',
+    problemSpeech: isMyopia
+      ? CUSTOMERS[0].problemSpeech
+      : CUSTOMERS[1].problemSpeech,
+    budgetSpeech: matchedVoiceCustomer.budgetSpeech,
+    billConfirmSpeech: isMyopia
+      ? CUSTOMERS[0].billConfirmSpeech
+      : CUSTOMERS[1].billConfirmSpeech,
+    billWarnSpeech: matchedVoiceCustomer.billWarnSpeech,
+    voiceClips: {
+      problem: isMyopia ? CUSTOMERS[0].voiceClips.problem : CUSTOMERS[1].voiceClips.problem,
+      budget: matchedVoiceCustomer.voiceClips.budget,
+      billOk: isMyopia ? CUSTOMERS[0].voiceClips.billOk : CUSTOMERS[1].voiceClips.billOk,
+      billWarn: matchedVoiceCustomer.voiceClips.billWarn
+    },
     condition: isMyopia ? 'Myopia' : 'Hypermetropia',
     conditionFull: isMyopia ? 'Myopia (Nearsightedness)' : 'Hypermetropia (Farsightedness)',
     prescriptionD: rx,
     prescriptionLabel: `${rx > 0 ? '+' : '−'}${power.toFixed(1)} D`,
-    maxBudget: baseCost + 190 + (idx % 3) * 60,
-    baseCost,
+    maxBudget: budget,
+    baseCost: 180,
     requiredLens: isMyopia ? 'concave' : 'convex',
     requiredPower: power,
     focusLocation: isMyopia ? 'front' : 'behind',
-    axialLengthMm: isMyopia ? Number((24.0 + power * 0.5).toFixed(1)) : Number((24.0 - power * 0.45).toFixed(1)),
-    viewType: isMyopia ? 'distant' : 'near',
-    viewScene: isMyopia ? 'chalkboard' : 'cookbook'
+    viewType: isMyopia ? 'distant' : 'near'
   };
 }
