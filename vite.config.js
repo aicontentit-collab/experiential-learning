@@ -1,9 +1,10 @@
 import { resolve } from 'path';
+import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { localLeaderboardApiPlugin } from './server/localApiPlugin.js';
 
 export default defineConfig({
-  plugins: [localLeaderboardApiPlugin()],
+  plugins: [react(), localLeaderboardApiPlugin()],
   build: {
     rollupOptions: {
       input: {
@@ -11,7 +12,7 @@ export default defineConfig({
         admin: resolve(import.meta.dirname, 'admin.html'),
         eyewearEntrepreneur: resolve(import.meta.dirname, 'games/eyewear-entrepreneur.html'),
         eyeExplorer: resolve(import.meta.dirname, 'sims/eye-explorer.html'),
-        digestiveExplorer: resolve(import.meta.dirname, 'sims/digestive-explorer.html'),
+        plantExplorer: resolve(import.meta.dirname, 'sims/plant-explorer.html'),
         unitEconomics: resolve(import.meta.dirname, 'sims/unit-economics.html')
       }
     }

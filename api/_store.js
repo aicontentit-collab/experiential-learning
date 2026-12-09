@@ -16,12 +16,12 @@ export const GAME_CATALOG = {
     icon: '👁️',
     path: '/sims/eye-explorer.html'
   },
-  'digestive-explorer': {
-    id: 'digestive-explorer',
-    title: '3D Human Digestive System',
-    shortTitle: '3D Digestive System',
-    icon: '🍽️',
-    path: '/sims/digestive-explorer.html'
+  'plant-explorer': {
+    id: 'plant-explorer',
+    title: 'Plant Explorer 3D — Interactive Plant Model',
+    shortTitle: 'Plant Explorer 3D',
+    icon: '🌱',
+    path: '/sims/plant-explorer.html'
   },
   'unit-economics': {
     id: 'unit-economics',
