@@ -1309,15 +1309,15 @@ function closeModal() {
   backdrop.classList.add('hidden');
 }
 
-// --- Upfront Player Registration & Post-Submit Live Leaderboard ---
+// --- Upfront Player Registration (Name Only!) & Post-Submit Live Leaderboard ---
 function openWelcomeRegistrationModal() {
   try {
     if (sessionStorage.getItem('exp_new_round_carry') === '1') {
       sessionStorage.removeItem('exp_new_round_carry');
       const saved = JSON.parse(sessionStorage.getItem('exp_player_profile') || 'null');
-      if (saved?.name && saved?.phone) {
+      if (saved?.name) {
         state.savedPlayerName = saved.name;
-        state.savedPlayerPhone = saved.phone;
+        state.savedPlayerPhone = '';
         state.playerRegistered = true;
         soundFX.unlockAndStartMusic();
         voiceManager.unlock();
@@ -1334,7 +1334,7 @@ function openWelcomeRegistrationModal() {
   openModal(
     `
     <div class="modal-head">
-      <h2>👋 Enter Your Details to Start</h2>
+      <h2>👋 Enter Your Name to Start</h2>
       ${
         !isMandatory
           ? `<button type="button" class="close-btn" id="btn-skip-welcome" title="Preview without registering" aria-label="Close">✕</button>`
@@ -1343,7 +1343,7 @@ function openWelcomeRegistrationModal() {
     </div>
 
     <p class="modal-lead">
-      Enter your <strong>Name</strong> and <strong>Contact Number</strong> to open your eyewear shop! Turn your volume up 🔊 to hear the continuous shopkeeper &amp; customer voices.
+      Enter your <strong>Name</strong> to open your eyewear shop! Turn your volume up 🔊 to hear the continuous shopkeeper &amp; customer voices.
     </p>
 
     ${
@@ -1361,20 +1361,6 @@ function openWelcomeRegistrationModal() {
           placeholder="e.g. Aarav Sharma"
           value="${state.savedPlayerName}"
           autocomplete="name"
-          required
-        />
-      </div>
-
-      <div class="form-field">
-        <label for="inp-welcome-phone">Contact Number (10 Digits) *</label>
-        <input
-          type="tel"
-          id="inp-welcome-phone"
-          placeholder="e.g. 9876543210"
-          value="${state.savedPlayerPhone}"
-          inputmode="numeric"
-          maxlength="14"
-          autocomplete="tel"
           required
         />
       </div>
@@ -1417,31 +1403,18 @@ function openWelcomeRegistrationModal() {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const rawName = document.getElementById('inp-welcome-name').value.trim();
-    const rawPhone = document.getElementById('inp-welcome-phone').value.trim();
-    const cleanDigits = rawPhone
-      .replace(/\D/g, '')
-      .replace(/^91(\d{10})$/, '$1')
-      .replace(/^0(\d{10})$/, '$1');
 
     if (rawName.length < 2) {
       errEl.textContent = 'Please enter your full name (at least 2 characters).';
       errEl.classList.remove('hidden');
       return;
     }
-    if (!/^\d{10}$/.test(cleanDigits)) {
-      errEl.textContent = 'Please enter a valid 10-digit contact number.';
-      errEl.classList.remove('hidden');
-      return;
-    }
 
     state.savedPlayerName = rawName;
-    state.savedPlayerPhone = cleanDigits;
+    state.savedPlayerPhone = '';
     state.playerRegistered = true;
     try {
-      sessionStorage.setItem(
-        'exp_player_profile',
-        JSON.stringify({ name: rawName, phone: cleanDigits })
-      );
+      sessionStorage.setItem('exp_player_profile', JSON.stringify({ name: rawName }));
     } catch {
       // ignore
     }
@@ -1463,7 +1436,7 @@ async function submitPreRegisteredScore({ exitUrl = null } = {}) {
       <h2>🏆 Submitting Your Score...</h2>
     </div>
     <p class="modal-lead">
-      Saving score for <strong>${state.savedPlayerName}</strong> (📱 ${state.savedPlayerPhone}) and loading the Live Leaderboard...
+      Saving score for <strong>${state.savedPlayerName}</strong> and loading the Live Leaderboard...
     </p>
   `,
     { lockBackdropClose: true }
@@ -1473,7 +1446,7 @@ async function submitPreRegisteredScore({ exitUrl = null } = {}) {
     const result = await submitPlayerScore({
       entryId: state.sessionEntryId,
       name: state.savedPlayerName,
-      phone: state.savedPlayerPhone,
+      phone: '',
       gameId: 'eyewear-entrepreneur',
       score: state.score,
       accuracyPct,
@@ -1513,7 +1486,7 @@ function openScoreSubmissionModal({ exitUrl = null } = {}) {
     return;
   }
 
-  if (state.playerRegistered && state.savedPlayerName && state.savedPlayerPhone) {
+  if (state.playerRegistered && state.savedPlayerName) {
     submitPreRegisteredScore({ exitUrl });
     return;
   }
@@ -1524,15 +1497,11 @@ function openScoreSubmissionModal({ exitUrl = null } = {}) {
       <h2>🏆 Submit &amp; Reveal Your Score</h2>
       <button type="button" class="close-btn" id="btn-cancel-submit" aria-label="Close">✕</button>
     </div>
-    <p class="modal-lead">Enter your Name and 10-digit Contact Number to submit your score and view the Live Leaderboard!</p>
+    <p class="modal-lead">Enter your Name to submit your score and view the Live Leaderboard!</p>
     <form id="score-submit-form" class="score-form" novalidate>
       <div class="form-field">
         <label for="inp-player-name">Your Full Name *</label>
         <input type="text" id="inp-player-name" placeholder="e.g. Aarav Sharma" value="${state.savedPlayerName}" required />
-      </div>
-      <div class="form-field">
-        <label for="inp-player-phone">Contact Number (10 Digits) *</label>
-        <input type="tel" id="inp-player-phone" placeholder="e.g. 9876543210" value="${state.savedPlayerPhone}" inputmode="numeric" maxlength="14" required />
       </div>
       <div class="form-error hidden" id="score-form-error"></div>
       <button type="submit" class="cta-btn submit-score-cta" id="btn-confirm-score-submit">
@@ -1551,26 +1520,16 @@ function openScoreSubmissionModal({ exitUrl = null } = {}) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const rawName = document.getElementById('inp-player-name').value.trim();
-    const rawPhone = document.getElementById('inp-player-phone').value.trim();
-    const cleanDigits = rawPhone
-      .replace(/\D/g, '')
-      .replace(/^91(\d{10})$/, '$1')
-      .replace(/^0(\d{10})$/, '$1');
 
     if (rawName.length < 2) {
       errEl.textContent = 'Please enter your full name (at least 2 characters).';
       errEl.classList.remove('hidden');
       return;
     }
-    if (!/^\d{10}$/.test(cleanDigits)) {
-      errEl.textContent = 'Please enter a valid 10-digit contact number.';
-      errEl.classList.remove('hidden');
-      return;
-    }
 
     submitBtn.disabled = true;
     state.savedPlayerName = rawName;
-    state.savedPlayerPhone = cleanDigits;
+    state.savedPlayerPhone = '';
     state.playerRegistered = true;
     await submitPreRegisteredScore({ exitUrl });
   });
@@ -1588,7 +1547,7 @@ function renderRevealedScoreModal(result, { exitUrl = null } = {}) {
     </div>
 
     <div class="revealed-score-hero">
-      <span class="revealed-player-tag">${entry.name} • 📱 ${entry.phone}</span>
+      <span class="revealed-player-tag">👤 ${entry.name}</span>
       <div class="revealed-big-score">${entry.score.toLocaleString('en-IN')} <small>PTS</small></div>
       <span class="revealed-rank-pill">🏆 Leaderboard Rank #${result.rank}</span>
     </div>

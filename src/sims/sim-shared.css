@@ -10,7 +10,7 @@ body {
   height: 100%;
   overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, 'Nunito', 'Inter', 'Segoe UI', sans-serif;
-  background: radial-gradient(circle at 45% 44%, #ffffff 0%, #f6f0e6 58%, #eadfcd 100%);
+  background: radial-gradient(circle at 45% 45%, #d9d1c3 0%, #c8beb0 58%, #b3a796 100%);
   color: #1e293b;
 }
 

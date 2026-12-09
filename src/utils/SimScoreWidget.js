@@ -368,9 +368,9 @@ export function attachSimScoreWidget({ gameId }) {
       if (sessionStorage.getItem('exp_sim_new_round') === '1') {
         sessionStorage.removeItem('exp_sim_new_round');
         const saved = JSON.parse(sessionStorage.getItem('exp_player_profile') || 'null');
-        if (saved?.name && saved?.phone) {
+        if (saved?.name) {
           state.savedName = saved.name;
-          state.savedPhone = saved.phone;
+          state.savedPhone = '';
           state.registered = true;
           return;
         }
@@ -384,7 +384,7 @@ export function attachSimScoreWidget({ gameId }) {
     backdrop.innerHTML = `
       <div class="sim-score-modal" role="dialog" aria-modal="true">
         <div class="sim-score-head">
-          <h2>👋 Enter Your Details to Start</h2>
+          <h2>👋 Enter Your Name to Start</h2>
           ${
             !isMandatory
               ? `<button type="button" class="sim-score-close" id="sim-skip-welcome">✕</button>`
@@ -394,7 +394,7 @@ export function attachSimScoreWidget({ gameId }) {
         <div class="sim-score-banner">
           ${
             inviteCode ? `Session: <strong>${escapeHtml(inviteCode)}</strong> — ` : ''
-          }Enter your <strong>Name</strong> &amp; <strong>Contact Number</strong> to start <strong>${escapeHtml(
+          }Enter your <strong>Name</strong> to start <strong>${escapeHtml(
             gameMeta.shortTitle
           )}</strong>. Your score &amp; leaderboard will appear when you click Submit Score!
         </div>
@@ -402,10 +402,6 @@ export function attachSimScoreWidget({ gameId }) {
           <div class="sim-score-field">
             <label for="sim-welcome-name">Your Full Name *</label>
             <input type="text" id="sim-welcome-name" placeholder="e.g. Aarav Sharma" value="${escapeHtml(state.savedName)}" required />
-          </div>
-          <div class="sim-score-field">
-            <label for="sim-welcome-phone">Contact Number (10 Digits) *</label>
-            <input type="tel" id="sim-welcome-phone" inputmode="numeric" maxlength="14" placeholder="e.g. 9876543210" value="${escapeHtml(state.savedPhone)}" required />
           </div>
           <div class="sim-score-err hidden" id="sim-welcome-err"></div>
           <button type="submit" class="sim-score-cta">🚀 Start ${escapeHtml(gameMeta.shortTitle)} →</button>
@@ -430,31 +426,18 @@ export function attachSimScoreWidget({ gameId }) {
     form.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const rawName = document.getElementById('sim-welcome-name').value.trim();
-      const rawPhone = document.getElementById('sim-welcome-phone').value.trim();
-      const cleanDigits = rawPhone
-        .replace(/\D/g, '')
-        .replace(/^91(\d{10})$/, '$1')
-        .replace(/^0(\d{10})$/, '$1');
 
       if (rawName.length < 2) {
         errEl.textContent = 'Please enter your full name (at least 2 characters).';
         errEl.classList.remove('hidden');
         return;
       }
-      if (!/^\d{10}$/.test(cleanDigits)) {
-        errEl.textContent = 'Please enter a valid 10-digit contact number.';
-        errEl.classList.remove('hidden');
-        return;
-      }
 
       state.savedName = rawName;
-      state.savedPhone = cleanDigits;
+      state.savedPhone = '';
       state.registered = true;
       try {
-        sessionStorage.setItem(
-          'exp_player_profile',
-          JSON.stringify({ name: rawName, phone: cleanDigits })
-        );
+        sessionStorage.setItem('exp_player_profile', JSON.stringify({ name: rawName }));
       } catch {
         // ignore
       }
@@ -475,7 +458,7 @@ export function attachSimScoreWidget({ gameId }) {
         </div>
         <div class="sim-reveal-box">
           <div style="font-size:12.5px;font-weight:800;color:#3b5374;">
-            ${escapeHtml(entry.name)} • 📱 ${escapeHtml(entry.phone)}
+            👤 ${escapeHtml(entry.name)}
           </div>
           <div class="sim-reveal-pts">${Number(entry.score || 0).toLocaleString('en-IN')} pts</div>
           <span class="sim-reveal-rank">${gameMeta.icon} ${escapeHtml(gameMeta.shortTitle)} Rank #${result.rank} of ${result.totalPlayers}</span>
@@ -583,7 +566,7 @@ export function attachSimScoreWidget({ gameId }) {
       return;
     }
 
-    if (state.registered && state.savedName && state.savedPhone) {
+    if (state.registered && state.savedName) {
       submitDirectNow({ exitUrl: safeExitUrl });
       return;
     }
@@ -596,16 +579,12 @@ export function attachSimScoreWidget({ gameId }) {
           <button type="button" class="sim-score-close" id="sim-close-form">✕</button>
         </div>
         <div class="sim-score-banner">
-          Enter your Name &amp; 10-digit Contact Number to reveal your score and Live Leaderboard rank.
+          Enter your Name to reveal your score and Live Leaderboard rank.
         </div>
         <form id="sim-score-form" style="display:flex;flex-direction:column;gap:10px;" novalidate>
           <div class="sim-score-field">
             <label for="sim-inp-name">Your Full Name *</label>
             <input type="text" id="sim-inp-name" placeholder="e.g. Aarav Sharma" value="${escapeHtml(state.savedName)}" required />
-          </div>
-          <div class="sim-score-field">
-            <label for="sim-inp-phone">Contact Number (10 Digits) *</label>
-            <input type="tel" id="sim-inp-phone" inputmode="numeric" maxlength="14" placeholder="e.g. 9876543210" value="${escapeHtml(state.savedPhone)}" required />
           </div>
           <div class="sim-score-err hidden" id="sim-form-err"></div>
           <button type="submit" class="sim-score-cta" id="sim-submit-cta">🎯 Submit &amp; Reveal Leaderboard →</button>
@@ -628,25 +607,15 @@ export function attachSimScoreWidget({ gameId }) {
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const rawName = document.getElementById('sim-inp-name').value.trim();
-      const rawPhone = document.getElementById('sim-inp-phone').value.trim();
-      const cleanDigits = rawPhone
-        .replace(/\D/g, '')
-        .replace(/^91(\d{10})$/, '$1')
-        .replace(/^0(\d{10})$/, '$1');
 
       if (rawName.length < 2) {
         errEl.textContent = 'Please enter your full name (at least 2 characters).';
         errEl.classList.remove('hidden');
         return;
       }
-      if (!/^\d{10}$/.test(cleanDigits)) {
-        errEl.textContent = 'Please enter a valid 10-digit contact number.';
-        errEl.classList.remove('hidden');
-        return;
-      }
 
       state.savedName = rawName;
-      state.savedPhone = cleanDigits;
+      state.savedPhone = '';
       state.registered = true;
       ctaBtn.disabled = true;
       await submitDirectNow({ exitUrl: safeExitUrl });

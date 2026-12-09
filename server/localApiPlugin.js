@@ -297,18 +297,12 @@ function attachApiMiddleware(middlewares) {
         if (req.method === 'POST') {
           const body = await readJsonBody(req);
           const name = String(body.name || '').trim().slice(0, 60);
-          const phone = sanitizePhone(body.phone);
+          const phone = body.phone ? sanitizePhone(body.phone) : '';
 
           if (name.length < 2) {
             return sendJson(res, 400, {
               ok: false,
               error: 'Please enter your full name (at least 2 characters).'
-            });
-          }
-          if (!/^\d{10}$/.test(phone)) {
-            return sendJson(res, 400, {
-              ok: false,
-              error: 'Please enter a valid 10-digit mobile number.'
             });
           }
 

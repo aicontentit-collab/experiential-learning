@@ -163,7 +163,7 @@ function renderTable() {
   if (filtered.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="10" class="empty-cell">
+        <td colspan="9" class="empty-cell">
           No player scores submitted yet for this view. Select a game on the left, copy an invite link, play, and submit your score!
         </td>
       </tr>
@@ -192,7 +192,6 @@ function renderTable() {
         <tr>
           <td><span class="rank-badge ${rankCls}">${medal}${rank}</span></td>
           <td><strong>${escapeHtml(row.name)}</strong></td>
-          <td class="phone-cell">${escapeHtml(row.phone)}</td>
           <td><span class="game-pill-badge sm ${escapeHtml(gameMeta.id)}">${gameMeta.icon} ${escapeHtml(gameMeta.shortTitle)}</span></td>
           <td class="score-cell">${Number(row.score || 0).toLocaleString('en-IN')} pts</td>
           <td>${accuracyDisplay}</td>

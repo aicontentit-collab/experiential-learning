@@ -101,17 +101,11 @@ export async function POST(request) {
 
     const body = await request.json();
     const name = String(body.name || '').trim().slice(0, 60);
-    const phone = sanitizePhone(body.phone);
+    const phone = body.phone ? sanitizePhone(body.phone) : '';
 
     if (name.length < 2) {
       return Response.json(
         { ok: false, error: 'Please enter your full name (at least 2 characters).' },
-        { status: 400, headers: NO_STORE_HEADERS }
-      );
-    }
-    if (!/^\d{10}$/.test(phone)) {
-      return Response.json(
-        { ok: false, error: 'Please enter a valid 10-digit mobile number.' },
         { status: 400, headers: NO_STORE_HEADERS }
       );
     }
