@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { PlantSceneManager } from './scene/PlantSceneManager';
 import { PLANT_PARTS, VIEW_MODES, ANIMATIONS, PART_ORDER } from './data/plantData';
-import { playChime, speakText, stopSpeaking } from './utils/audio';
+import { playChime, preloadVoiceClips, speakText, stopSpeaking } from './utils/audio';
 import { TopBar } from './components/TopBar';
 import { ViewPanel } from './components/ViewPanel';
 import { PartInfoCard } from './components/PartInfoCard';
@@ -48,8 +48,9 @@ export default function App() {
     }
   }, []);
 
-  const triggerSpeech = useCallback((text) => {
+  const triggerSpeech = useCallback((text, audioUrl = null) => {
     speakText(text, {
+      audioUrl,
       onStart: () => setIsSpeaking(true),
       onEnd: () => setIsSpeaking(false),
     });
@@ -58,7 +59,7 @@ export default function App() {
   const handleSpeakName = useCallback(
     (part) => {
       playChime('tap', soundRef.current);
-      triggerSpeech(part.spokenName);
+      triggerSpeech(part.spokenName, part.nameAudioUrl);
     },
     [triggerSpeech]
   );
@@ -66,7 +67,7 @@ export default function App() {
   const handleSpeakFull = useCallback(
     (part) => {
       playChime('tap', soundRef.current);
-      triggerSpeech(`${part.spokenName}. ${part.description}`);
+      triggerSpeech(`${part.spokenName}. ${part.description}`, part.descAudioUrl);
     },
     [triggerSpeech]
   );
@@ -108,7 +109,7 @@ export default function App() {
       }
 
       if (voiceRef.current) {
-        triggerSpeech(`${part.spokenName}. ${part.description}`);
+        triggerSpeech(`${part.spokenName}. ${part.description}`, part.descAudioUrl);
       }
     },
     [triggerSpeech]
@@ -181,14 +182,18 @@ export default function App() {
       }
 
       if (voiceRef.current) {
-        triggerSpeech(anim.spokenCaption);
+        triggerSpeech(anim.spokenCaption, anim.audioUrl);
       }
     },
     [triggerSpeech]
   );
 
-  // Initialize Three.js Scene once
+  // Initialize Three.js Scene once & preload ElevenLabs voice clips
   useEffect(() => {
+    preloadVoiceClips([
+      ...Object.values(PLANT_PARTS).flatMap((p) => [p.nameAudioUrl, p.descAudioUrl]),
+      ...ANIMATIONS.map((a) => a.audioUrl),
+    ]);
     if (!canvasHostRef.current) return undefined;
 
     const manager = new PlantSceneManager(canvasHostRef.current, {
@@ -340,7 +345,7 @@ export default function App() {
       <AnimationBar
         activeAnimation={activeAnimation}
         onSelectAnimation={handleSelectAnimation}
-        onSpeakCaption={(anim) => triggerSpeech(anim.spokenCaption)}
+        onSpeakCaption={(anim) => triggerSpeech(anim.spokenCaption, anim.audioUrl)}
       />
     </div>
   );
