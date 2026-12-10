@@ -19,6 +19,20 @@ const GAME_CATALOG = {
     icon: '🎮',
     path: '/games/eyewear-entrepreneur.html'
   },
+  'little-botanist-garden': {
+    id: 'little-botanist-garden',
+    title: 'Little Botanist Garden — From Seed to Plant',
+    shortTitle: 'Little Botanist',
+    icon: '🌻',
+    path: '/games/little-botanist-garden.html'
+  },
+  'smart-food-shopper': {
+    id: 'smart-food-shopper',
+    title: 'The Smart Food Shopper — Supermarket Adventure',
+    shortTitle: 'Smart Food Shopper',
+    icon: '🛒',
+    path: '/games/smart-food-shopper.html'
+  },
   'eye-explorer': {
     id: 'eye-explorer',
     title: '3D Human Eye Explorer',
@@ -32,6 +46,13 @@ const GAME_CATALOG = {
     shortTitle: 'Plant Explorer 3D',
     icon: '🌱',
     path: '/sims/plant-explorer.html'
+  },
+  'digestive-explorer': {
+    id: 'digestive-explorer',
+    title: '3D Human Digestive System — High-Contrast Atlas',
+    shortTitle: '3D Digestive System',
+    icon: '🧬',
+    path: '/sims/digestive-explorer.html'
   },
   'unit-economics': {
     id: 'unit-economics',

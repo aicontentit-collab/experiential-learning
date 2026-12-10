@@ -111,6 +111,56 @@ function plantModelSVG() {
   `;
 }
 
+function digestiveModelSVG() {
+  return `
+    <svg class="light-thumb-svg" viewBox="0 0 360 190" aria-hidden="true">
+      <defs>
+        <radialGradient id="dgStageBg" cx="50%" cy="45%" r="65%">
+          <stop offset="0%" stop-color="#35535f"/>
+          <stop offset="100%" stop-color="#223740"/>
+        </radialGradient>
+      </defs>
+      <!-- High-Contrast Dark Medical Atlas Backdrop -->
+      <rect x="38" y="14" width="284" height="162" rx="16" fill="url(#dgStageBg)" stroke="#38bdf8" stroke-width="2"/>
+      <!-- Translucent Cyan X-Ray Human Torso Silhouette -->
+      <path d="M168,26 C158,26 154,36 164,42 L164,52 C142,56 132,68 134,92 L138,162 L222,162 L226,92 C228,68 218,56 196,52 L196,42 C206,36 202,26 192,26 Z"
+        fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.6"/>
+      <!-- Oral Cavity & Esophagus -->
+      <path d="M165,35 L180,38 L180,78" fill="none" stroke="#fb7185" stroke-width="5" stroke-linecap="round"/>
+      <!-- Salivary Gland -->
+      <circle cx="187" cy="37" r="4.5" fill="#fbbf24"/>
+      <!-- Crimson Liver + Emerald Gallbladder -->
+      <path d="M148,74 C148,64 176,65 182,76 C172,84 152,88 148,74 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="1"/>
+      <ellipse cx="163" cy="87" rx="5.5" ry="3.6" transform="rotate(-25 163 87)" fill="#10b981"/>
+      <!-- J-Shaped Orange Cutaway Stomach + Lime Acid Pool -->
+      <path d="M181,74 C198,70 208,82 202,95 C197,104 182,103 176,97" fill="#ea580c" stroke="#fdba74" stroke-width="1.3"/>
+      <ellipse cx="195" cy="92" rx="7" ry="4.5" fill="#84cc16"/>
+      <!-- Golden Pancreas -->
+      <path d="M174,102 Q190,99 203,103" fill="none" stroke="#facc15" stroke-width="5" stroke-linecap="round"/>
+      <!-- Violet Haustrated Colon Arch -->
+      <path d="M153,146 L152,112 Q180,106 208,112 L207,144 Q192,150 180,158"
+        fill="none" stroke="#a855f7" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M153,146 L152,112 Q180,106 208,112 L207,144"
+        fill="none" stroke="#fde68a" stroke-width="1.6" stroke-dasharray="4 3"/>
+      <!-- Coral Small Intestine Coils -->
+      <path d="M165,118 Q180,114 195,120 Q164,126 194,132 Q165,138 192,143"
+        fill="none" stroke="#fb923c" stroke-width="5.5" stroke-linecap="round"/>
+      <!-- Callout Tags matching the 3D BodyParts3D Explorer -->
+      <line x1="156" y1="74" x2="112" y2="64" stroke="#f87171" stroke-width="1.4" stroke-dasharray="3 2"/>
+      <rect x="54" y="55" width="56" height="16" rx="5" fill="#091526" stroke="#f87171" stroke-width="1.2"/>
+      <text x="82" y="66" text-anchor="middle" font-size="8.5" font-weight="900" fill="#ffffff">LIVER LOBES</text>
+
+      <line x1="201" y1="86" x2="244" y2="74" stroke="#fb923c" stroke-width="1.4" stroke-dasharray="3 2"/>
+      <rect x="246" y="65" width="62" height="16" rx="5" fill="#091526" stroke="#fb923c" stroke-width="1.2"/>
+      <text x="277" y="76" text-anchor="middle" font-size="8.5" font-weight="900" fill="#ffffff">STOMACH</text>
+
+      <line x1="195" y1="132" x2="244" y2="136" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="3 2"/>
+      <rect x="246" y="128" width="62" height="16" rx="5" fill="#091526" stroke="#38bdf8" stroke-width="1.2"/>
+      <text x="277" y="139" text-anchor="middle" font-size="8.5" font-weight="900" fill="#ffffff">GI + SKELETON</text>
+    </svg>
+  `;
+}
+
 function econLabSVG() {
   return `
     <svg class="light-thumb-svg" viewBox="0 0 360 190" aria-hidden="true">
@@ -125,6 +175,51 @@ function econLabSVG() {
       <rect x="196" y="102" width="18" height="36" rx="4" fill="#dbe6f4"/>
       <rect x="224" y="84" width="18" height="54" rx="4" fill="#5e7ca3"/>
       <rect x="252" y="66" width="18" height="72" rx="4" fill="#0B2D56"/>
+    </svg>
+  `;
+}
+
+function smartShopperSVG() {
+  return `
+    <svg class="light-thumb-svg" viewBox="0 0 360 190" aria-hidden="true">
+      <rect x="28" y="14" width="304" height="162" rx="16" fill="#f2f7f3" stroke="#d9d0c1" stroke-width="2.5"/>
+      <!-- 3 Color-Coded Supermarket Aisles -->
+      <g transform="translate(48, 30)">
+        <rect x="0" y="0" width="76" height="84" rx="8" fill="#ffffff" stroke="#1b7a53" stroke-width="2.5"/>
+        <rect x="0" y="0" width="76" height="22" rx="6" fill="#1b7a53"/>
+        <text x="38" y="15" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff">FRUITS &amp; VEG</text>
+        <circle cx="22" cy="42" r="9" fill="#dc2626"/>
+        <circle cx="48" cy="42" r="9" fill="#f97316"/>
+        <circle cx="35" cy="66" r="9" fill="#22c55e"/>
+      </g>
+      <g transform="translate(142, 30)">
+        <rect x="0" y="0" width="76" height="84" rx="8" fill="#ffffff" stroke="#c97b18" stroke-width="2.5"/>
+        <rect x="0" y="0" width="76" height="22" rx="6" fill="#c97b18"/>
+        <text x="38" y="15" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff">GRAINS</text>
+        <rect x="16" y="34" width="18" height="16" rx="4" fill="#d97706"/>
+        <rect x="42" y="34" width="18" height="16" rx="4" fill="#eab308"/>
+        <ellipse cx="38" cy="66" rx="18" ry="8" fill="#f59e0b"/>
+      </g>
+      <g transform="translate(236, 30)">
+        <rect x="0" y="0" width="76" height="84" rx="8" fill="#ffffff" stroke="#1f6feb" stroke-width="2.5"/>
+        <rect x="0" y="0" width="76" height="22" rx="6" fill="#1f6feb"/>
+        <text x="38" y="15" text-anchor="middle" font-size="9" font-weight="800" fill="#ffffff">DAIRY</text>
+        <rect x="18" y="32" width="15" height="24" rx="3" fill="#bae6fd" stroke="#0284c7" stroke-width="1.5"/>
+        <rect x="44" y="38" width="16" height="16" rx="3" fill="#fef08a"/>
+        <circle cx="38" cy="68" r="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+      </g>
+      <!-- Rolling Shopping Cart + ₹ Budget Pill -->
+      <g transform="translate(132, 124)">
+        <polygon points="0,0 74,0 64,28 10,28" fill="#e2e8f0" stroke="#475569" stroke-width="2.5"/>
+        <line x1="0" y1="0" x2="-12" y2="-10" stroke="#d94e34" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="16" cy="34" r="6" fill="#1e293b"/>
+        <circle cx="58" cy="34" r="6" fill="#1e293b"/>
+        <circle cx="24" cy="-3" r="8" fill="#dc2626"/>
+        <circle cx="42" cy="-5" r="8" fill="#22c55e"/>
+        <circle cx="56" cy="-2" r="7" fill="#facc15"/>
+      </g>
+      <rect x="234" y="130" width="74" height="26" rx="13" fill="#d94e34"/>
+      <text x="271" y="147" text-anchor="middle" font-size="12" font-weight="900" fill="#ffffff">₹200 GOAL</text>
     </svg>
   `;
 }
@@ -208,6 +303,22 @@ const PORTAL_APPS = [
     cta: 'Play Garden Game →'
   },
   {
+    id: 'smart-food-shopper',
+    title: 'The Smart Food Shopper — Supermarket Adventure',
+    href: '/games/smart-food-shopper.html',
+    category: 'game',
+    categories: ['game', 'nature', 'maths'],
+    featured: false,
+    badge: '3D GAME • GRADES 4–5',
+    subject: 'Nutrition + Digestion + Budget Math',
+    thumbType: 'svg',
+    svgFn: smartShopperSVG,
+    description:
+      'Explore a smooth 3D supermarket across 6 colour-coded aisles, compare foods side-by-side within your ₹ budget, plate balanced meals, watch glowing nutrients travel through the 3D digestive system, and earn 8 badges!',
+    outcomes: ['6 Supermarket Aisles', '3D Digestive Flow', 'Budget & Nutrition Score'],
+    cta: 'Play Food Shopper →'
+  },
+  {
     id: 'eye-explorer',
     title: '3D Human Eye Model',
     href: '/sims/eye-explorer.html',
@@ -238,6 +349,22 @@ const PORTAL_APPS = [
       'Spin, zoom, and peek underground in a sunlit 3D garden! Explore all 8 plant parts — Seed, Roots, Stem, Leaves, Bud, Flower, Fruit & Seeds — with 5 live animations and voice narration.',
     outcomes: ['8 Plant Parts', 'Peek Underground Soil', '5 Live Animations'],
     cta: 'Open 3D Plant →'
+  },
+  {
+    id: 'digestive-explorer',
+    title: '3D Human Digestive System — Step-by-Step Journey',
+    href: '/sims/digestive-explorer.html',
+    category: 'sim3d',
+    categories: ['sim3d', 'nature'],
+    featured: false,
+    badge: '3D SIMULATION • STEP-BY-STEP',
+    subject: 'Biology • Human Digestion',
+    thumbType: 'svg',
+    svgFn: digestiveModelSVG,
+    description:
+      'Pick 1 of 5 foods and follow its real 3D journey: jaw chewing & saliva breakdown, peristalsis inside a translucent esophagus, HCl acid reactions inside the stomach, liver bile, pancreas enzymes & intestinal absorption!',
+    outcomes: ['Chewing & Saliva Mix', 'Translucent Lumen & HCl Acid', '5 Foods · 7 Interactive Steps'],
+    cta: 'Open 3D Digestive System →'
   },
   {
     id: 'unit-economics',

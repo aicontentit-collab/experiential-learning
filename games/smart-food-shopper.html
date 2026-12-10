@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <title>The Smart Food Shopper — Nutrition &amp; Budget Adventure</title>
+    <script>
+      if (location.hostname === 'play-challenge-arena.vercel.app' || location.pathname.indexOf('/s/') === 0) {
+        document.documentElement.classList.add('locked-session');
+      }
+    </script>
+    <style>html.locked-session #btn-back-portal { display: none !important; }</style>
+  </head>
+  <body>
+    <div id="shopper-app">
+      <canvas id="shopper-canvas"></canvas>
+      <!-- Projected 3D Anatomy Callouts Layer (Stage 3) -->
+      <svg id="digest-callout-svg" class="digest-callout-svg hidden" aria-hidden="true"></svg>
+      <div id="digest-callout-labels" class="digest-callout-labels hidden"></div>
+
+      <div class="hud-shell">
+        <!-- Top HUD Bar -->
+        <header class="top-hud">
+          <div class="hud-left">
+            <a class="hud-pill back-btn" href="/" id="btn-back-portal">← Portal</a>
+            <button class="hud-pill level-btn" id="btn-level-home" type="button">Lv.1 · Smart Shopper</button>
+
+            <nav class="stage-stepper" id="stage-stepper" aria-label="Game Stages">
+              <button class="step-dot active" data-stage="shop" type="button">1. Shop</button>
+              <span class="step-arrow">›</span>
+              <button class="step-dot" data-stage="meals" type="button">2. Meals</button>
+              <span class="step-arrow">›</span>
+              <button class="step-dot" data-stage="digest" type="button">3. Digest</button>
+              <span class="step-arrow">›</span>
+              <button class="step-dot" data-stage="report" type="button">4. Report</button>
+            </nav>
+          </div>
+
+          <div class="hud-right">
+            <div class="hud-pill budget-pill" id="budget-pill">
+              <div class="budget-text">
+                <strong id="budget-left">₹200 left</strong>
+                <span id="budget-spent">Spent ₹0 / ₹200</span>
+              </div>
+              <div class="budget-bar-track">
+                <div class="budget-bar-fill" id="budget-bar-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <button class="hud-pill cart-btn" id="btn-open-cart" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+              </svg>
+              <span id="cart-count-badge">0</span>
+            </button>
+
+            <button class="hud-pill icon-pill" id="btn-voice" type="button" title="Toggle Voice Narration">🗣️ Off</button>
+            <button class="hud-pill icon-pill" id="btn-sound" type="button" title="Toggle Sound Effects">🎵 On</button>
+          </div>
+        </header>
+
+        <!-- Dynamic Stage Overlay Container (strictly bounded between header and bottom dock!) -->
+        <div class="stage-overlay" id="stage-overlay"></div>
+
+        <!-- Bottom Dock (Stage 1 Aisle Selector) -->
+        <footer class="bottom-dock-bar hidden" id="bottom-dock-bar"></footer>
+      </div>
+
+      <!-- Toast Message -->
+      <div class="toast-banner hidden" id="toast-banner"></div>
+
+      <!-- Modal Layer (Welcome / Level Select, Compare 2 Items) -->
+      <div class="modal-backdrop hidden" id="modal-backdrop">
+        <div class="modal-card" id="modal-card" role="dialog" aria-modal="true"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/smart-shopper/main.js"></script>
+  </body>
+</html>

@@ -12,8 +12,10 @@ export default defineConfig({
         admin: resolve(import.meta.dirname, 'admin.html'),
         eyewearEntrepreneur: resolve(import.meta.dirname, 'games/eyewear-entrepreneur.html'),
         littleBotanist: resolve(import.meta.dirname, 'games/little-botanist-garden.html'),
+        smartFoodShopper: resolve(import.meta.dirname, 'games/smart-food-shopper.html'),
         eyeExplorer: resolve(import.meta.dirname, 'sims/eye-explorer.html'),
         plantExplorer: resolve(import.meta.dirname, 'sims/plant-explorer.html'),
+        digestiveExplorer: resolve(import.meta.dirname, 'sims/digestive-explorer.html'),
         unitEconomics: resolve(import.meta.dirname, 'sims/unit-economics.html')
       }
     }
