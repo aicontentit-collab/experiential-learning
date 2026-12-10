@@ -352,18 +352,18 @@ const PORTAL_APPS = [
   },
   {
     id: 'digestive-explorer',
-    title: '3D Human Digestive System — Step-by-Step Journey',
+    title: '3D Human Digestive System — Interactive Model',
     href: '/sims/digestive-explorer.html',
     category: 'sim3d',
     categories: ['sim3d', 'nature'],
     featured: false,
-    badge: '3D SIMULATION • STEP-BY-STEP',
-    subject: 'Biology • Human Digestion',
+    badge: '3D MODEL • HIGH GRAPHIC',
+    subject: 'Biology • Digestive Anatomy',
     thumbType: 'svg',
     svgFn: digestiveModelSVG,
     description:
-      'Pick 1 of 5 foods and follow its real 3D journey: jaw chewing & saliva breakdown, peristalsis inside a translucent esophagus, HCl acid reactions inside the stomach, liver bile, pancreas enzymes & intestinal absorption!',
-    outcomes: ['Chewing & Saliva Mix', 'Translucent Lumen & HCl Acid', '5 Foods · 7 Interactive Steps'],
+      'Orbit a bright, studio-lit 3D model of the human digestive system. Click the bottom organ buttons or labels to zoom directly onto the Mouth, Esophagus, Stomach, Liver, Pancreas, Small Intestine, and Large Intestine.',
+    outcomes: ['7 Digestive Organs', 'Click-to-Zoom Parts', 'Clean Studio View'],
     cta: 'Open 3D Digestive System →'
   },
   {

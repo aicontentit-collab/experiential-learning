@@ -4,214 +4,96 @@ import '@fontsource/nunito/800.css';
 import '@fontsource/nunito/900.css';
 import './style.css';
 
-import { DIGESTION_STAGES, FOOD_OPTIONS } from './digestiveData.js';
+import { ORGAN_VIEWS } from './digestiveData.js';
 import { DigestiveJourneyViewer } from './DigestiveJourneyViewer.js';
+import { isLockedPlayerSession } from '../utils/LeaderboardClient.js';
 
-const stageEl = document.getElementById('digest-stage');
+if (isLockedPlayerSession()) {
+  const backBtn = document.querySelector('.portal-link-btn');
+  if (backBtn) backBtn.remove();
+}
+
+const canvas = document.getElementById('digest-canvas');
 const loadingOverlay = document.getElementById('loading-overlay');
 const loadingFill = document.getElementById('loading-fill');
 const loadingText = document.getElementById('loading-text');
 const calloutSvg = document.getElementById('callout-svg');
 const calloutLabels = document.getElementById('callout-labels');
-const journeyCard = document.getElementById('journey-card');
+const organDock = document.getElementById('organ-dock');
+const organCaptionPill = document.getElementById('organ-caption-pill');
+const btnToggleLabels = document.getElementById('btn-toggle-labels');
 
 const state = {
-  foodId: FOOD_OPTIONS[0].id,
-  stageIdx: 0,
-  autoPlay: false,
-  labelsOn: true,
-  ghostBones: true
+  activeId: 'all',
+  labelsOn: true
 };
 
-let autoTimer = null;
-let viewer = null;
-
-viewer = new DigestiveJourneyViewer({
-  container: stageEl,
+const viewer = new DigestiveJourneyViewer({
+  canvas,
   onProgress: ({ percent, text }) => {
     if (loadingFill) loadingFill.style.width = `${percent}%`;
     if (loadingText) loadingText.textContent = text;
     if (percent >= 100) {
-      setTimeout(() => loadingOverlay?.classList.add('fade-out'), 250);
+      setTimeout(() => loadingOverlay?.classList.add('fade-out'), 220);
     }
   },
-  onStageTick: () => updateCalloutPositions()
+  onStageTick: () => updateCalloutPositions(),
+  onSelectOrgan: (partId) => selectOrgan(partId)
 });
 
-function getFood() {
-  return FOOD_OPTIONS.find((f) => f.id === state.foodId) || FOOD_OPTIONS[0];
-}
+function renderBottomDock() {
+  organDock.innerHTML = ORGAN_VIEWS.map(
+    (v) => `
+    <button
+      class="flow-step-btn ${v.id === state.activeId ? 'active' : ''}"
+      data-organ="${v.id}"
+      type="button"
+    >${v.label}</button>`
+  ).join('');
 
-function getStage() {
-  return DIGESTION_STAGES[state.stageIdx] || DIGESTION_STAGES[0];
-}
-
-function stopAutoPlay() {
-  state.autoPlay = false;
-  clearInterval(autoTimer);
-  autoTimer = null;
-}
-
-function startAutoPlay() {
-  stopAutoPlay();
-  state.autoPlay = true;
-  if (state.stageIdx === 0) goToStage(1);
-  autoTimer = setInterval(() => {
-    if (state.stageIdx < DIGESTION_STAGES.length - 1) {
-      goToStage(state.stageIdx + 1);
-    } else {
-      stopAutoPlay();
-      renderPanel();
-    }
-  }, 6500);
-}
-
-function goToStage(idx) {
-  state.stageIdx = Math.max(0, Math.min(DIGESTION_STAGES.length - 1, idx));
-  viewer.setStage(getStage());
-  renderPanel();
-}
-
-function renderPanel() {
-  const food = getFood();
-  const stage = getStage();
-  const foodNote = stage.id !== 'overview' ? food.notes[stage.id] : null;
-  const isLast = state.stageIdx === DIGESTION_STAGES.length - 1;
-
-  journeyCard.innerHTML = `
-    <div>
-      <div class="section-label">1. Select Food to Digest</div>
-      <div class="food-picker-grid">
-        ${FOOD_OPTIONS.map(
-          (f) => `
-          <button class="food-chip ${f.id === food.id ? 'active' : ''}" data-food="${f.id}" type="button">
-            ${f.emoji} ${f.name}
-          </button>`
-        ).join('')}
-      </div>
-      <div class="food-tagline">${food.emoji} <strong>${food.name}</strong> — ${food.tagline}</div>
-    </div>
-
-    <div>
-      <div class="section-label" style="margin-bottom:5px;">2. Step-by-Step Digestion Journey</div>
-      <div class="stage-pills-grid">
-        ${DIGESTION_STAGES.map(
-          (st, i) => `
-          <button
-            class="stage-step-btn ${i === state.stageIdx ? 'active' : i < state.stageIdx ? 'done' : ''}"
-            data-step="${i}"
-            type="button"
-            title="${st.title}"
-          >${st.shortTitle}</button>`
-        ).join('')}
-      </div>
-    </div>
-
-    <div class="stage-detail-box">
-      <span class="organ-badge">${stage.organTag}</span>
-      <h2 class="stage-title">${stage.title}</h2>
-      <p class="stage-desc">${stage.summary}</p>
-      ${
-        foodNote
-          ? `<div class="food-note-box"><strong>${food.emoji} For ${food.name}:</strong> ${foodNote}</div>`
-          : ''
-      }
-      <div class="legend-list">
-        ${stage.legend
-          .map(
-            (l) => `<span class="legend-item"><span class="legend-dot" style="background:${l.color};"></span>${l.label}</span>`
-          )
-          .join('')}
-      </div>
-    </div>
-
-    <div class="controls-footer">
-      <button class="cta-sec" id="btn-prev-stage" type="button" ${state.stageIdx === 0 ? 'disabled' : ''}>← Prev</button>
-      <button class="cta-sec" id="btn-auto-play" type="button">${state.autoPlay ? '⏸ Pause' : '▶ Auto Play'}</button>
-      <button class="cta-main" id="btn-next-stage" type="button">
-        ${state.stageIdx === 0 ? 'Start Digestion →' : isLast ? '🔄 Restart Journey' : 'Next Step →'}
-      </button>
-    </div>
-  `;
-
-  journeyCard.querySelectorAll('[data-food]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.foodId = btn.dataset.food;
-      viewer.setFood(getFood());
-      if (state.stageIdx === 0) goToStage(1);
-      else renderPanel();
-    });
-  });
-
-  journeyCard.querySelectorAll('[data-step]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      stopAutoPlay();
-      goToStage(parseInt(btn.dataset.step, 10));
-    });
-  });
-
-  document.getElementById('btn-prev-stage').addEventListener('click', () => {
-    stopAutoPlay();
-    goToStage(state.stageIdx - 1);
-  });
-
-  document.getElementById('btn-auto-play').addEventListener('click', () => {
-    if (state.autoPlay) {
-      stopAutoPlay();
-      renderPanel();
-    } else {
-      startAutoPlay();
-      renderPanel();
-    }
-  });
-
-  document.getElementById('btn-next-stage').addEventListener('click', () => {
-    stopAutoPlay();
-    if (isLast) goToStage(1);
-    else goToStage(state.stageIdx + 1);
+  organDock.querySelectorAll('[data-organ]').forEach((btn) => {
+    btn.addEventListener('click', () => selectOrgan(btn.dataset.organ));
   });
 }
 
-// --- Screen-Space Callouts synced safely around the Journey Card ---
+function updateCaption() {
+  const view = ORGAN_VIEWS.find((v) => v.id === state.activeId) || ORGAN_VIEWS[0];
+  organCaptionPill.innerHTML = `<strong>${view.title}</strong><span>${view.description}</span>`;
+}
+
+function selectOrgan(id) {
+  const view = ORGAN_VIEWS.find((v) => v.id === id) || ORGAN_VIEWS[0];
+  state.activeId = view.id;
+  viewer.focusOrgan(view);
+  renderBottomDock();
+  updateCaption();
+  calloutDomMap.forEach((dom, key) => {
+    dom.pill.classList.toggle('active', key === state.activeId);
+  });
+}
+
+// Projected Screen-Space Callouts matching Eye Explorer style
 const calloutDomMap = new Map();
 function ensureCalloutElements(items) {
   if (calloutDomMap.size > 0) return;
   items.forEach((item) => {
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    line.setAttribute('stroke', 'rgba(241, 245, 249, 0.8)');
-    line.setAttribute('stroke-width', '1.5');
+    line.setAttribute('stroke', 'rgba(15, 118, 110, 0.55)');
+    line.setAttribute('stroke-width', '1.6');
 
     const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    dot.setAttribute('r', '3.5');
-    dot.setAttribute('fill', '#22c55e');
+    dot.setAttribute('r', '4');
+    dot.setAttribute('fill', '#0f766e');
     dot.setAttribute('stroke', '#ffffff');
-    dot.setAttribute('stroke-width', '1');
+    dot.setAttribute('stroke-width', '1.5');
 
     calloutSvg.append(line, dot);
 
     const pill = document.createElement('button');
     pill.type = 'button';
-    pill.className = 'callout-pill';
+    pill.className = 'organ-label-pill';
     pill.textContent = item.label;
-    pill.addEventListener('click', () => {
-      const stageMap = {
-        oral: 1,
-        salivary: 1,
-        pharynx: 1,
-        esophagus: 2,
-        stomach: 3,
-        liver: 4,
-        gallbladder: 4,
-        duodenum: 5,
-        pancreas: 5,
-        smallIntestine: 6,
-        largeIntestine: 7,
-        appendix: 7,
-        rectum: 7
-      };
-      stopAutoPlay();
-      goToStage(stageMap[item.id] ?? 0);
-    });
+    pill.addEventListener('click', () => selectOrgan(item.id));
     calloutLabels.appendChild(pill);
     calloutDomMap.set(item.id, { pill, line, dot });
   });
@@ -221,39 +103,39 @@ function updateCalloutPositions() {
   const show = state.labelsOn;
   calloutSvg.classList.toggle('hidden', !show);
   calloutLabels.classList.toggle('hidden', !show);
-  if (!show || !viewer) return;
+  if (!show) return;
 
   const projected = viewer.getProjectedCallouts();
   ensureCalloutElements(projected);
 
-  const cardRect = journeyCard?.getBoundingClientRect();
-  const maxRight = cardRect && window.innerWidth > 700 ? cardRect.left - 12 : window.innerWidth - 12;
-  const minTop = 74;
-  const maxBot = window.innerHeight - 28;
-  const freeCenterX = maxRight * 0.52;
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const centerX = w * 0.5;
+  const minTop = 76;
+  const maxBot = h - 122;
 
   const visibleItems = [];
   projected.forEach((c) => {
     const dom = calloutDomMap.get(c.id);
     if (!dom) return;
-    if (!c.visible || c.sy < 50 || c.sy > window.innerHeight - 10) {
+    if (!c.visible || c.sy < 45 || c.sy > h - 85) {
       dom.pill.classList.add('hidden');
       dom.line.style.display = 'none';
       dom.dot.style.display = 'none';
       return;
     }
-    const isLeft = c.sx <= freeCenterX;
-    const w = dom.pill.offsetWidth || 84;
-    let lx = isLeft ? Math.max(w + 10, c.sx - 68) : Math.min(maxRight - w - 6, c.sx + 68);
-    if (isLeft && lx > maxRight - 10) lx = maxRight - 10;
-    visibleItems.push({ c, dom, isLeft, lx, ly: Math.min(maxBot, Math.max(minTop, c.sy)), w });
+    const isLeft = c.sx <= centerX;
+    const pillW = dom.pill.offsetWidth || 96;
+    const lx = isLeft ? Math.max(pillW + 12, c.sx - 85) : Math.min(w - pillW - 12, c.sx + 85);
+    visibleItems.push({ c, dom, isLeft, lx, ly: Math.min(maxBot, Math.max(minTop, c.sy)) });
   });
 
+  // De-overlap pills cleanly on left and right sides
   ['left', 'right'].forEach((side) => {
     const arr = visibleItems.filter((v) => (v.isLeft ? 'left' : 'right') === side).sort((a, b) => a.ly - b.ly);
     for (let i = 1; i < arr.length; i++) {
-      if (arr[i].ly < arr[i - 1].ly + 25) {
-        arr[i].ly = Math.min(maxBot, arr[i - 1].ly + 25);
+      if (arr[i].ly < arr[i - 1].ly + 30) {
+        arr[i].ly = Math.min(maxBot, arr[i - 1].ly + 30);
       }
     }
   });
@@ -261,6 +143,7 @@ function updateCalloutPositions() {
   visibleItems.forEach(({ c, dom, isLeft, lx, ly }) => {
     dom.pill.classList.remove('hidden');
     dom.pill.classList.toggle('left', isLeft);
+    dom.pill.classList.toggle('active', c.id === state.activeId);
     dom.pill.style.left = `${lx.toFixed(1)}px`;
     dom.pill.style.top = `${ly.toFixed(1)}px`;
     dom.line.style.display = '';
@@ -274,26 +157,16 @@ function updateCalloutPositions() {
   });
 }
 
-// --- Top Bar & Zoom Listeners ---
-document.getElementById('btn-toggle-labels').addEventListener('click', (e) => {
+btnToggleLabels.addEventListener('click', () => {
   state.labelsOn = !state.labelsOn;
-  e.target.textContent = state.labelsOn ? '🏷️ Hide Labels' : '🏷️ Show Labels';
-  e.target.classList.toggle('active', state.labelsOn);
+  btnToggleLabels.textContent = state.labelsOn ? '🏷️ Labels: ON' : '🏷️ Labels: OFF';
+  btnToggleLabels.classList.toggle('active', state.labelsOn);
   updateCalloutPositions();
 });
 
-document.getElementById('btn-toggle-bones').addEventListener('click', (e) => {
-  state.ghostBones = !state.ghostBones;
-  viewer.setGhostBones(state.ghostBones);
-  e.target.textContent = state.ghostBones ? '🦴 Bones: Translucent' : '🦴 Bones: Solid';
+document.getElementById('btn-reset').addEventListener('click', () => {
+  selectOrgan('all');
 });
 
-document.getElementById('btn-overview').addEventListener('click', () => {
-  stopAutoPlay();
-  goToStage(0);
-});
-
-document.getElementById('btn-zoom-in').addEventListener('click', () => viewer.zoom(0.8));
-document.getElementById('btn-zoom-out').addEventListener('click', () => viewer.zoom(1.25));
-
-goToStage(0);
+renderBottomDock();
+updateCaption();
