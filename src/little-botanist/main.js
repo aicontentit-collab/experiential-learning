@@ -50,6 +50,7 @@ function showWelcomeModal() {
   `;
   backdrop.classList.remove('hidden');
   document.getElementById('btn-start-growing').addEventListener('click', () => {
+    soundFX.unlockAndStartMusic('garden');
     soundFX.chimeSuccess();
     backdrop.classList.add('hidden');
   });
@@ -326,9 +327,21 @@ document.getElementById('btn-ruler').addEventListener('click', () => {
 });
 
 document.getElementById('btn-sound').addEventListener('click', (e) => {
-  soundFX.muted = !soundFX.muted;
+  const nextMuted = !soundFX.muted;
+  soundFX.setMuted(nextMuted);
+  if (!nextMuted) {
+    soundFX.unlockAndStartMusic('garden');
+  }
   e.target.textContent = soundFX.muted ? '🔇' : '🔊';
 });
+
+const startMusicOnce = () => {
+  if (!soundFX.muted) {
+    soundFX.unlockAndStartMusic('garden');
+  }
+};
+window.addEventListener('pointerdown', startMusicOnce, { once: true });
+window.addEventListener('keydown', startMusicOnce, { once: true });
 
 document.getElementById('btn-reset').addEventListener('click', () => {
   soundFX.tick(500);

@@ -13,6 +13,7 @@ class SoundFX {
     this._stepIdx = 0;
     this._baseMusicVol = 0.038;
     this._isDucked = false;
+    this._musicTheme = 'shop';
   }
 
   _ensureCtx() {
@@ -28,12 +29,31 @@ class SoundFX {
     return this.muted ? null : this.ctx;
   }
 
-  unlockAndStartMusic() {
+  unlockAndStartMusic(theme = 'shop') {
     const ctx = this._ensureCtx();
     if (!ctx) return;
-    if (!this.musicRunning) {
-      this.startBackgroundMusic();
+    if (theme && this._musicTheme !== theme && this.musicRunning) {
+      this.stopBackgroundMusic();
     }
+    this._musicTheme = theme || this._musicTheme || 'shop';
+    if (!this.musicRunning) {
+      this.startBackgroundMusic(this._musicTheme);
+    }
+  }
+
+  stopBackgroundMusic() {
+    this.musicRunning = false;
+    clearTimeout(this._musicTimer);
+    this._musicTimer = null;
+    if (this.musicGain && this.ctx) {
+      try {
+        this.musicGain.disconnect();
+      } catch {
+        // ignore
+      }
+    }
+    this.musicGain = null;
+    this._musicFilter = null;
   }
 
   setMuted(nextMuted) {
@@ -45,7 +65,7 @@ class SoundFX {
       this.musicGain.gain.setTargetAtTime(target, now, 0.08);
     }
     if (!this.muted) {
-      this.unlockAndStartMusic();
+      this.unlockAndStartMusic(this._musicTheme);
     }
   }
 
@@ -59,12 +79,18 @@ class SoundFX {
   }
 
   /**
-   * Subtle, cozy lo-fi shop tycoon background music loop (warm filtered Rhodes & marimba plucks)
+   * Subtle, cozy background game music loop:
+   * - 'shop': warm filtered Rhodes & marimba plucks
+   * - 'garden': light sunny kalimba & breeze pads for Little Botanist Garden
    */
-  startBackgroundMusic() {
+  startBackgroundMusic(theme = 'shop') {
     if (this.musicRunning) return;
     const rawCtx = this.ctx || this._ensureCtx();
     if (!rawCtx) return;
+
+    this._musicTheme = theme;
+    const isGarden = theme === 'garden';
+    this._baseMusicVol = isGarden ? 0.032 : 0.038;
 
     this.musicRunning = true;
     this.musicGain = rawCtx.createGain();
@@ -72,22 +98,30 @@ class SoundFX {
 
     const filter = rawCtx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(920, rawCtx.currentTime);
-    filter.Q.setValueAtTime(0.7, rawCtx.currentTime);
+    filter.frequency.setValueAtTime(isGarden ? 1250 : 920, rawCtx.currentTime);
+    filter.Q.setValueAtTime(0.65, rawCtx.currentTime);
 
     filter.connect(this.musicGain);
     this.musicGain.connect(rawCtx.destination);
     this._musicFilter = filter;
 
-    // 4-bar warm progression: Cmaj7 -> Am7 -> Fmaj7 -> G6
-    const chords = [
-      { bass: 130.81, notes: [261.63, 329.63, 392.0, 493.88], melody: [523.25, 659.25, 587.33, 523.25] },
-      { bass: 110.0, notes: [220.0, 261.63, 329.63, 392.0], melody: [440.0, 523.25, 493.88, 392.0] },
-      { bass: 174.61, notes: [261.63, 349.23, 440.0, 523.25], melody: [523.25, 587.33, 659.25, 523.25] },
-      { bass: 196.0, notes: [246.94, 293.66, 392.0, 440.0], melody: [587.33, 493.88, 440.0, 392.0] }
-    ];
+    const chords = isGarden
+      ? [
+          // Cheerful sunny Fmaj7 -> Dm7 -> Bbmaj7 -> C6 kalimba breeze
+          { bass: 174.61, notes: [349.23, 440.0, 523.25, 659.25], melody: [698.46, 880.0, 1046.5, 880.0] },
+          { bass: 146.83, notes: [293.66, 349.23, 440.0, 523.25], melody: [587.33, 698.46, 880.0, 783.99] },
+          { bass: 116.54, notes: [233.08, 293.66, 349.23, 440.0], melody: [698.46, 587.33, 523.25, 698.46] },
+          { bass: 130.81, notes: [261.63, 329.63, 392.0, 440.0], melody: [783.99, 659.25, 587.33, 523.25] }
+        ]
+      : [
+          // 4-bar warm shop progression: Cmaj7 -> Am7 -> Fmaj7 -> G6
+          { bass: 130.81, notes: [261.63, 329.63, 392.0, 493.88], melody: [523.25, 659.25, 587.33, 523.25] },
+          { bass: 110.0, notes: [220.0, 261.63, 329.63, 392.0], melody: [440.0, 523.25, 493.88, 392.0] },
+          { bass: 174.61, notes: [261.63, 349.23, 440.0, 523.25], melody: [523.25, 587.33, 659.25, 523.25] },
+          { bass: 196.0, notes: [246.94, 293.66, 392.0, 440.0], melody: [587.33, 493.88, 440.0, 392.0] }
+        ];
 
-    const stepMs = 460; // Gentle relaxed tempo
+    const stepMs = isGarden ? 410 : 460;
     const playStep = () => {
       if (!this.musicRunning) return;
       if (this.ctx && !this.muted && this.ctx.state === 'running') {
@@ -98,16 +132,19 @@ class SoundFX {
 
         // Soft warm chord pad on beat 0
         if (beatInBar === 0) {
-          this._playMusicTone(chord.bass, t, 1.5, 0.34, 'sine');
+          this._playMusicTone(chord.bass, t, 1.55, isGarden ? 0.28 : 0.34, 'sine');
           chord.notes.forEach((f) => {
-            this._playMusicTone(f, t, 1.4, 0.14, 'triangle');
+            this._playMusicTone(f, t, 1.45, isGarden ? 0.10 : 0.14, 'triangle');
           });
         }
 
-        // Gentle marimba-like arpeggio pluck on each beat
+        // Gentle kalimba / marimba pluck on each beat
         const melFreq = chord.melody[beatInBar];
         if (melFreq) {
-          this._playMusicTone(melFreq, t, 0.36, 0.16, 'sine');
+          this._playMusicTone(melFreq, t, isGarden ? 0.42 : 0.36, isGarden ? 0.15 : 0.16, 'sine');
+          if (isGarden && beatInBar % 2 === 1) {
+            this._playMusicTone(melFreq * 0.5, t + 0.19, 0.28, 0.08, 'triangle');
+          }
         }
         this._stepIdx = (this._stepIdx + 1) % 16;
       }
