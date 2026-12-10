@@ -1,130 +1,114 @@
 import * as THREE from 'three';
 import {
   buildDigestiveSystemGeometries,
-  buildHandBones,
-  buildTorsoSkeletonParts,
   decodeGeometry,
-  makeCmMatrix,
   makeCmToViewerMatrix
 } from './anatomyGeometry.js';
 
-function createTissueMaterial(colorHex, { opacity = 1.0, roughness = 0.44, clearcoat = 0.22, emissiveScale = 0.22 } = {}) {
+function createFriendlyTissueMaterial(colorHex) {
   const col = new THREE.Color(colorHex);
-  const translucent = opacity < 0.99;
   return new THREE.MeshPhysicalMaterial({
     color: col,
-    emissive: col.clone().multiplyScalar(emissiveScale),
-    emissiveIntensity: 0.14,
-    roughness,
-    metalness: 0.03,
-    clearcoat,
-    clearcoatRoughness: 0.36,
-    transparent: translucent,
-    opacity,
-    depthWrite: !translucent,
+    emissive: col.clone().multiplyScalar(0.16),
+    emissiveIntensity: 0.08,
+    roughness: 0.36,
+    metalness: 0.02,
+    clearcoat: 0.25,
+    clearcoatRoughness: 0.30,
     side: THREE.DoubleSide
   });
 }
 
-function createBoneMaterial(colorHex, { opacity = 1.0 } = {}) {
-  const translucent = opacity < 0.99;
-  return new THREE.MeshStandardMaterial({
-    color: new THREE.Color(colorHex),
-    roughness: 0.54,
-    metalness: 0.05,
-    transparent: translucent,
-    opacity,
-    depthWrite: !translucent,
-    side: THREE.DoubleSide
-  });
-}
+function addCleanMouthParts(parentGroup, interactables, organMaterials, stomachFlags) {
+  const mouthMat = createFriendlyTissueMaterial('#e37a72');
+  const lipMat = createFriendlyTissueMaterial('#df726d');
+  const palateMat = createFriendlyTissueMaterial('#eba199');
+  const tongueMat = createFriendlyTissueMaterial('#d45d60');
 
-/**
- * Ultra-subtle translucent human body silhouette veil with gentle Fresnel rim edge.
- * Barely opaque across the center (~2-3%) so digestive organs & bones stay razor-sharp,
- * while forming a matching thin outer human contour layer around head, torso, arms & thighs.
- */
-function createWarmSkinShellMaterial(opacity = 0.14) {
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      uSkinInner: { value: new THREE.Color('#edd3c0') },
-      uSkinRim: { value: new THREE.Color('#f7e6d9') },
-      uOpacity: { value: opacity }
-    },
-    vertexShader: `
-      varying vec3 vNormal;
-      varying vec3 vViewPos;
-      void main() {
-        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-        vViewPos = -mvPosition.xyz;
-        vNormal = normalize(normalMatrix * normal);
-        gl_Position = projectionMatrix * mvPosition;
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 uSkinInner;
-      uniform vec3 uSkinRim;
-      uniform float uOpacity;
-      varying vec3 vNormal;
-      varying vec3 vViewPos;
-      void main() {
-        vec3 n = normalize(vNormal);
-        vec3 v = normalize(vViewPos);
-        float ndotv = abs(dot(n, v));
-        float rim = pow(clamp(1.0 - ndotv, 0.0, 1.0), 1.9);
-        vec3 col = mix(uSkinInner, uSkinRim, smoothstep(0.25, 0.90, rim));
-        float alpha = clamp(uOpacity * (0.18 + 1.35 * rim), 0.02, 0.24);
-        gl_FragColor = vec4(col, alpha);
-      }
-    `,
-    transparent: true,
-    depthTest: true,
-    depthWrite: false,
-    side: THREE.FrontSide
-  });
-}
-
-function buildVeilTube(pts, radii, samples = 24, radSegs = 16, binormalScale = 0.9) {
-  const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
-  const geo = new THREE.TubeGeometry(curve, samples, 1, radSegs, false);
-  const posAttr = geo.attributes.position;
-  const frames = curve.computeFrenetFrames(samples, false);
-  const vTmp = new THREE.Vector3();
-  for (let i = 0; i <= samples; i++) {
-    const t = i / samples;
-    const center = curve.getPointAt(t);
-    const f = t * (radii.length - 1);
-    const i0 = Math.min(radii.length - 2, Math.floor(f));
-    const r = THREE.MathUtils.lerp(radii[i0], radii[i0 + 1], f - i0);
-    const n = frames.normals[i];
-    const b = frames.binormals[i];
-    for (let j = 0; j <= radSegs; j++) {
-      const theta = (j / radSegs) * Math.PI * 2;
-      vTmp.copy(center).addScaledVector(n, -Math.cos(theta) * r).addScaledVector(b, Math.sin(theta) * r * binormalScale);
-      posAttr.setXYZ(i * (radSegs + 1) + j, vTmp.x, vTmp.y, vTmp.z);
+  const pharynxCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.0, 0.324, 0.068),
+    new THREE.Vector3(0.0, 0.326, 0.044),
+    new THREE.Vector3(0.0, 0.321, 0.024),
+    new THREE.Vector3(-0.0015, 0.296, 0.020),
+    new THREE.Vector3(-0.0028, 0.262, 0.0185)
+  ]);
+  const pharynxGeo = new THREE.TubeGeometry(pharynxCurve, 30, 0.0112, 18, false);
+  const pos = pharynxGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    if (y < 0.316) {
+      const t = THREE.MathUtils.clamp((0.316 - y) / 0.054, 0, 1);
+      const ease = t * t * (3 - 2 * t);
+      const centerX = THREE.MathUtils.lerp(0.0, -0.0028, ease);
+      const centerZ = THREE.MathUtils.lerp(0.024, 0.0185, ease);
+      const scaleXZ = THREE.MathUtils.lerp(1.0, 0.62, ease);
+      pos.setX(i, centerX + (pos.getX(i) - centerX) * scaleXZ);
+      pos.setZ(i, centerZ + (pos.getZ(i) - centerZ) * scaleXZ * 0.88);
     }
   }
-  geo.computeVertexNormals();
-  return geo;
+  pharynxGeo.computeVertexNormals();
+  const pharynxMesh = new THREE.Mesh(pharynxGeo, mouthMat);
+
+  const lipGeo = new THREE.TorusGeometry(0.0165, 0.0046, 16, 32);
+  const lipMesh = new THREE.Mesh(lipGeo, lipMat);
+  lipMesh.position.set(0.0, 0.323, 0.072);
+  lipMesh.scale.set(1.2, 0.7, 0.85);
+
+  const palateGeo = new THREE.SphereGeometry(0.020, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  const palateMesh = new THREE.Mesh(palateGeo, palateMat);
+  palateMesh.position.set(0.0, 0.325, 0.056);
+  palateMesh.scale.set(1.02, 0.72, 1.32);
+
+  const tongueGeo = new THREE.SphereGeometry(0.0135, 18, 14);
+  const tongueMesh = new THREE.Mesh(tongueGeo, tongueMat);
+  tongueMesh.position.set(0.0, 0.318, 0.059);
+  tongueMesh.scale.set(0.95, 0.45, 1.48);
+
+  const meshes = [
+    { mesh: pharynxMesh, mat: mouthMat },
+    { mesh: lipMesh, mat: lipMat },
+    { mesh: palateMesh, mat: palateMat },
+    { mesh: tongueMesh, mat: tongueMat }
+  ];
+  meshes.forEach(({ mesh, mat }) => {
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData = { organIdx: 0, organId: 'mouth' };
+    parentGroup.add(mesh);
+    interactables.push(mesh);
+    organMaterials[0].push({ mesh, mat });
+    stomachFlags.set(mat, false);
+  });
+
+  return pharynxMesh;
 }
 
 /**
- * Real Medical-Grade 3D Digestive System & Skeleton (head down to knees):
- * - Extracted strictly for Digestive System + supportive skeleton (no muscles)
- * - Rich deeper anatomical colors for clear visual contrast on light backdrop
- * - Slow step-by-step animated digestion (food bolus -> stomach chyme -> bile/enzyme
- *   secretion -> small intestine nutrient absorption -> large intestine fibre transit)
+ * Clean Bone-Free 3D Digestive System for Smart Food Shopper Stage 3:
+ * - Zero skull, ribcage, skeleton, limbs, or skin veils
+ * - 7 core organs (Mouth, Esophagus, Stomach, Liver, Pancreas, Small Intestine, Large Intestine)
+ * - Slow nutrient absorption tracer & soft studio shadow floor matching Eye Explorer
  */
 export class DigestiveAnatomy3D {
   constructor() {
     this.group = new THREE.Group();
     this.modelRoot = new THREE.Group();
-    this.modelRoot.scale.setScalar(4.15);
-    this.modelRoot.position.set(0, 0.56, 0);
+    this.modelRoot.scale.setScalar(5.0);
+    this.modelRoot.position.set(0, 0.25, -0.2);
     this.group.add(this.modelRoot);
+
+    const shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(8, 8),
+      new THREE.ShadowMaterial({ opacity: 0.14 })
+    );
+    shadowPlane.rotation.x = -Math.PI / 2;
+    shadowPlane.position.set(0, -1.78, 0);
+    shadowPlane.receiveShadow = true;
+    this.group.add(shadowPlane);
 
     this.interactables = [];
     this.organMaterials = [[], [], [], [], [], [], []];
+    this.stomachFlags = new Map();
     this.nutrientOrbs = [];
     this.bileOrbs = [];
     this.enzymeOrbs = [];
@@ -132,24 +116,24 @@ export class DigestiveAnatomy3D {
     this.activeOrganIdx = -1;
     this.callouts = this._defaultCallouts();
     this.digestSpline = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 1.9, 0.55),
-      new THREE.Vector3(0, 1.6, 0.12),
-      new THREE.Vector3(0.02, 0.85, 0.14),
-      new THREE.Vector3(0.22, 0.45, 0.25),
-      new THREE.Vector3(-0.20, 0.12, 0.20),
-      new THREE.Vector3(0.10, -0.25, 0.26),
-      new THREE.Vector3(-0.28, -0.35, 0.22),
-      new THREE.Vector3(0.02, -0.10, 0.30),
-      new THREE.Vector3(0.32, -0.38, 0.18),
-      new THREE.Vector3(0.0, -0.82, 0.08)
+      new THREE.Vector3(0, 1.85, 0.2),
+      new THREE.Vector3(0, 1.5, -0.05),
+      new THREE.Vector3(0.02, 0.85, -0.04),
+      new THREE.Vector3(0.22, 0.15, 0.12),
+      new THREE.Vector3(-0.22, -0.15, 0.08),
+      new THREE.Vector3(0.10, -0.55, 0.16),
+      new THREE.Vector3(-0.28, -0.68, 0.12),
+      new THREE.Vector3(0.02, -0.40, 0.22),
+      new THREE.Vector3(0.32, -0.72, 0.08),
+      new THREE.Vector3(0.0, -1.25, -0.05)
     ]);
     this.bileSpline = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.20, 0.26, 0.34),
-      new THREE.Vector3(-0.22, 0.14, 0.22)
+      new THREE.Vector3(-0.20, 0.02, 0.18),
+      new THREE.Vector3(-0.22, -0.15, 0.08)
     ]);
     this.enzymeSpline = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.14, 0.16, 0.24),
-      new THREE.Vector3(-0.20, 0.14, 0.22)
+      new THREE.Vector3(0.14, -0.14, 0.10),
+      new THREE.Vector3(-0.20, -0.15, 0.08)
     ]);
 
     this._buildDigestionStream();
@@ -158,50 +142,40 @@ export class DigestiveAnatomy3D {
 
   _defaultCallouts() {
     return [
-      { label: 'Oral Cavity', side: 'left', organIdx: 0, pos: new THREE.Vector3(0.0, 1.88, 0.55), labelX: -1.16, labelY: 2.04 },
-      { label: 'Salivary Glands', side: 'right', organIdx: 0, pos: new THREE.Vector3(0.20, 1.96, 0.36), labelX: 1.08, labelY: 2.26 },
-      { label: 'Pharynx', side: 'right', organIdx: 1, pos: new THREE.Vector3(0.02, 1.68, 0.16), labelX: 1.08, labelY: 1.72 },
-      { label: 'Esophagus', side: 'right', organIdx: 1, pos: new THREE.Vector3(0.02, 1.08, 0.14), labelX: 1.12, labelY: 1.14 },
-      { label: 'Liver', side: 'left', organIdx: 3, pos: new THREE.Vector3(-0.26, 0.52, 0.28), labelX: -1.26, labelY: 0.66 },
-      { label: 'Gallbladder', side: 'left', organIdx: 3, pos: new THREE.Vector3(-0.20, 0.26, 0.34), labelX: -1.26, labelY: 0.22 },
-      { label: 'Stomach', side: 'right', organIdx: 2, pos: new THREE.Vector3(0.22, 0.44, 0.30), labelX: 1.24, labelY: 0.56 },
-      { label: 'Duodenum', side: 'left', organIdx: 2, pos: new THREE.Vector3(-0.22, 0.14, 0.22), labelX: -1.26, labelY: -0.14 },
-      { label: 'Pancreas', side: 'right', organIdx: 4, pos: new THREE.Vector3(0.14, 0.16, 0.24), labelX: 1.24, labelY: 0.08 },
-      { label: 'Small Intestine', side: 'left', organIdx: 5, pos: new THREE.Vector3(-0.08, -0.28, 0.32), labelX: -1.24, labelY: -0.60 },
-      { label: 'Large Intestine', side: 'right', organIdx: 6, pos: new THREE.Vector3(0.32, -0.34, 0.22), labelX: 1.24, labelY: -0.46 },
-      { label: 'Appendix', side: 'left', organIdx: 6, pos: new THREE.Vector3(-0.30, -0.66, 0.22), labelX: -1.20, labelY: -1.04 },
-      { label: 'Rectum', side: 'left', organIdx: 6, pos: new THREE.Vector3(0.0, -0.76, 0.10), labelX: -1.02, labelY: -1.40 },
-      { label: 'Anus', side: 'right', organIdx: 6, pos: new THREE.Vector3(0.0, -0.90, 0.06), labelX: 0.96, labelY: -1.46 }
+      { label: 'Mouth', side: 'left', organIdx: 0, pos: new THREE.Vector3(0.0, 1.85, 0.15), labelX: -1.12, labelY: 1.88 },
+      { label: 'Esophagus', side: 'right', organIdx: 1, pos: new THREE.Vector3(0.02, 1.0, -0.04), labelX: 1.05, labelY: 1.04 },
+      { label: 'Liver', side: 'left', organIdx: 3, pos: new THREE.Vector3(-0.28, 0.22, 0.14), labelX: -1.22, labelY: 0.34 },
+      { label: 'Stomach', side: 'right', organIdx: 2, pos: new THREE.Vector3(0.24, 0.12, 0.16), labelX: 1.16, labelY: 0.24 },
+      { label: 'Pancreas', side: 'right', organIdx: 4, pos: new THREE.Vector3(0.12, -0.18, 0.10), labelX: 1.18, labelY: -0.18 },
+      { label: 'Small Intestine', side: 'left', organIdx: 5, pos: new THREE.Vector3(-0.10, -0.68, 0.18), labelX: -1.22, labelY: -0.72 },
+      { label: 'Large Intestine', side: 'right', organIdx: 6, pos: new THREE.Vector3(0.36, -0.64, 0.08), labelX: 1.20, labelY: -0.62 }
     ];
   }
 
   _buildDigestionStream() {
-    // Primary prominent Food Bite -> Bolus -> Chyme -> Residue tracer
-    const mainMat = new THREE.MeshBasicMaterial({ color: '#fbbf24' });
-    this.bolusMesh = new THREE.Mesh(new THREE.SphereGeometry(0.082, 16, 14), mainMat);
+    const mainMat = new THREE.MeshBasicMaterial({ color: '#f59e0b' });
+    this.bolusMesh = new THREE.Mesh(new THREE.SphereGeometry(0.078, 16, 14), mainMat);
     const haloMat = new THREE.MeshBasicMaterial({
       color: '#fde68a',
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.45,
       depthWrite: false
     });
-    this.bolusHalo = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 14), haloMat);
+    this.bolusHalo = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 14), haloMat);
     this.bolusMesh.renderOrder = 5;
     this.bolusHalo.renderOrder = 4;
     this.group.add(this.bolusMesh, this.bolusHalo);
 
-    // Gentle trailing digested nutrient beads slowly moving through the whole GI tract
     for (let i = 0; i < 10; i++) {
       const orb = new THREE.Mesh(
         new THREE.SphereGeometry(0.042, 12, 10),
-        new THREE.MeshBasicMaterial({ color: '#10b981', transparent: true, opacity: 0.88 })
+        new THREE.MeshBasicMaterial({ color: '#10b981', transparent: true, opacity: 0.9 })
       );
       orb.renderOrder = 5;
       this.group.add(orb);
       this.nutrientOrbs.push({ mesh: orb, offset: i / 10 });
     }
 
-    // Green bile droplets trickling from Gallbladder -> Duodenum, Golden enzyme droplets from Pancreas -> Duodenum
     for (let i = 0; i < 3; i++) {
       const bile = new THREE.Mesh(
         new THREE.SphereGeometry(0.032, 10, 8),
@@ -226,31 +200,24 @@ export class DigestiveAnatomy3D {
     const url = (p) => `${base}${p.startsWith('/') ? p.slice(1) : p}`;
 
     try {
-      const [bodyMeta, bodyBuf, headMeta, headBuf, extraMeta, extraBuf] = await Promise.all([
+      const [bodyMeta, bodyBuf, extraMeta, extraBuf] = await Promise.all([
         fetch(url('anatomy/digestive-body.json')).then((r) => r.json()),
         fetch(url('anatomy/digestive-body.bin')).then((r) => r.arrayBuffer()),
-        fetch(url('anatomy/digestive-head.json')).then((r) => r.json()),
-        fetch(url('anatomy/digestive-head.bin')).then((r) => r.arrayBuffer()),
         fetch(url('anatomy/digestive-extra.json')).then((r) => r.json()),
         fetch(url('anatomy/digestive-extra.bin')).then((r) => r.arrayBuffer())
       ]);
 
       const bodyGeos = decodeGeometry(bodyMeta, bodyBuf);
-      const headGeos = decodeGeometry(headMeta, headBuf);
       const extraGeos = decodeGeometry(extraMeta, extraBuf);
-
       const cmToViewer = makeCmToViewerMatrix();
-      const headCmMatrix = makeCmMatrix(headMeta.headSourceFrame);
-      const fullHeadMatrix = cmToViewer.clone().multiply(headCmMatrix);
 
-      const torsoEntry = bodyMeta.meshes.find((m) => m.name === 'torso_skel');
-      const torsoParts = buildTorsoSkeletonParts(bodyGeos.torso_skel, torsoEntry.sourceFrame, cmToViewer);
-      const handBones = buildHandBones(headGeos, headMeta.handSourceFrames, cmToViewer);
       const digGeos = buildDigestiveSystemGeometries({ bodyMeta, bodyGeos, extraMeta, extraGeos, cmToViewer });
 
-      const addOrgan = (organIdx, organId, geo, colorHex, opts = {}) => {
+      const mMouth = addCleanMouthParts(this.modelRoot, this.interactables, this.organMaterials, this.stomachFlags);
+
+      const addOrgan = (organIdx, organId, geo, colorHex, isStomach = false) => {
         if (!geo) return null;
-        const mat = createTissueMaterial(colorHex, { roughness: 0.36, emissiveScale: 0.16, ...opts });
+        const mat = createFriendlyTissueMaterial(colorHex);
         const mesh = new THREE.Mesh(geo, mat);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
@@ -258,85 +225,25 @@ export class DigestiveAnatomy3D {
         mesh.userData = { organIdx, organId };
         this.modelRoot.add(mesh);
         this.interactables.push(mesh);
-        this.organMaterials[organIdx].push(mat);
+        this.organMaterials[organIdx].push({ mesh, mat });
+        this.stomachFlags.set(mat, isStomach);
         return mesh;
       };
 
-      // 1. Deeper, High-Contrast Anatomical Digestive Organs (stages 0..6)
-      const mMouth = addOrgan(0, 'mouth', digGeos.dig_salivary_pharynx, '#c94f4d', { clearcoat: 0.25 });
-      const mEsoph = addOrgan(1, 'esophagus', digGeos.dig_esophagus, '#b5423e');
-      const mStomach = addOrgan(2, 'stomach', digGeos.dig_stomach, '#bf473b', { clearcoat: 0.30 });
-      const mLiverR = addOrgan(3, 'liver', digGeos.dig_liver_right, '#781d18', { clearcoat: 0.24 });
-      const mLiverL = addOrgan(3, 'liver', digGeos.dig_liver_left, '#86251f', { clearcoat: 0.24 });
-      const mGall = addOrgan(3, 'liver', digGeos.dig_gallbladder_biliary, '#117332', { clearcoat: 0.38 });
-      const mPanc = addOrgan(4, 'pancreas', digGeos.dig_pancreas, '#c98a22', { roughness: 0.45, clearcoat: 0.14 });
-      const mDuo = addOrgan(2, 'stomach', digGeos.dig_duodenum, '#c75d4b');
-      const mJej = addOrgan(5, 'smallIntestine', digGeos.dig_jejunum, '#ba5242');
-      const mIle = addOrgan(5, 'smallIntestine', digGeos.dig_ileum, '#ad4839');
-      const mCecum = addOrgan(6, 'largeIntestine', digGeos.dig_cecum_ascending, '#994537');
-      const mTrans = addOrgan(6, 'largeIntestine', digGeos.dig_transverse_colon, '#a14c3d');
-      const mRectum = addOrgan(6, 'largeIntestine', digGeos.dig_descending_sigmoid_rectum, '#85382c');
+      // Friendly Studio Medical Colors (no bones!)
+      const mEsoph = addOrgan(1, 'esophagus', digGeos.dig_esophagus, '#e37a72');
+      const mStomach = addOrgan(2, 'stomach', digGeos.dig_stomach, '#ec8a76', true);
+      const mLiverR = addOrgan(3, 'liver', digGeos.dig_liver_right, '#b54638');
+      const mLiverL = addOrgan(3, 'liver', digGeos.dig_liver_left, '#bf4f40');
+      const mGall = addOrgan(3, 'liver', digGeos.dig_gallbladder_biliary, '#4c9e64');
+      const mPanc = addOrgan(4, 'pancreas', digGeos.dig_pancreas, '#e8b84b');
+      const mDuo = addOrgan(5, 'smallIntestine', digGeos.dig_duodenum, '#f0aa86');
+      const mJej = addOrgan(5, 'smallIntestine', digGeos.dig_jejunum, '#eda37e');
+      const mIle = addOrgan(5, 'smallIntestine', digGeos.dig_ileum, '#e89b75');
+      const mCecum = addOrgan(6, 'largeIntestine', digGeos.dig_cecum_ascending, '#c96f59');
+      const mTrans = addOrgan(6, 'largeIntestine', digGeos.dig_transverse_colon, '#cf755e');
+      const mRectum = addOrgan(6, 'largeIntestine', digGeos.dig_descending_sigmoid_rectum, '#bf654f');
 
-      // 2. Real Human Skeleton ONLY down to the Knees (no muscles, no lower shins/feet)
-      const addBone = (geo, colorHex, opacity = 0.88, matrix = null) => {
-        if (!geo) return;
-        const g = matrix ? geo.clone().applyMatrix4(matrix) : geo;
-        const mesh = new THREE.Mesh(g, createBoneMaterial(colorHex, { opacity }));
-        mesh.renderOrder = 2;
-        this.modelRoot.add(mesh);
-      };
-
-      // Cranium, mandible & ribcage kept softly translucent so dark digestive organs stand out clearly!
-      addBone(headGeos.cranium, '#ddd2be', 0.24, fullHeadMatrix);
-      addBone(headGeos.jaw, '#dad0bc', 0.24, fullHeadMatrix);
-      addBone(torsoParts.skel_ribcage, '#dcd1bd', 0.22);
-
-      // Eyes from real head anatomy
-      if (headGeos.eyes) {
-        const eyeGeo = headGeos.eyes.clone().applyMatrix4(fullHeadMatrix);
-        const eyeMesh = new THREE.Mesh(
-          eyeGeo,
-          new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.14, metalness: 0.08 })
-        );
-        eyeMesh.renderOrder = 2;
-        this.modelRoot.add(eyeMesh);
-      }
-
-      // Spine, shoulder girdle, pelvis, arms, 5-finger hands & upper thigh femurs (stopping at knees!)
-      addBone(torsoParts.spine_thoracic, '#d9ceba', 0.88);
-      addBone(torsoParts.spine_lumbar, '#d5cab5', 0.88);
-      addBone(torsoParts.spine_sacrum, '#d0c4af', 0.88);
-      addBone(torsoParts.skel_shoulder, '#d8cdb9', 0.82);
-      addBone(torsoParts.skel_pelvis, '#d4c8b3', 0.78);
-      addBone(handBones.hand_bones_L, '#ddd3c0', 0.94);
-      addBone(handBones.hand_bones_R, '#ddd3c0', 0.94);
-
-      const upperBodyAndThighBones = [
-        'cervical_skel',
-        'arm_humerus_L',
-        'arm_forearm_L',
-        'arm_humerus_R',
-        'arm_forearm_R',
-        'leg_femur_L',
-        'leg_femur_R'
-      ];
-      for (const bName of upperBodyAndThighBones) {
-        const entry = bodyMeta.meshes.find((m) => m.name === bName);
-        if (entry && bodyGeos[bName]) {
-          addBone(bodyGeos[bName], '#d8cdb8', 0.90, cmToViewer.clone().multiply(makeCmMatrix(entry.sourceFrame)));
-        }
-      }
-
-      // Match head face veil & smooth outer human-body layer down to the knees (very low transparency, zero muscle lines!)
-      const veilMat = createWarmSkinShellMaterial(0.14);
-      if (headGeos.skin) {
-        const headSkin = new THREE.Mesh(headGeos.skin.clone().applyMatrix4(fullHeadMatrix), veilMat);
-        headSkin.renderOrder = 3;
-        this.modelRoot.add(headSkin);
-      }
-      this._buildBodyVeilLayer(veilMat);
-
-      // Snap callout pins and nutrient particle path directly to loaded organ bounding boxes!
       this._snapCalloutsAndStream({
         mMouth,
         mEsoph,
@@ -356,71 +263,6 @@ export class DigestiveAnatomy3D {
     }
   }
 
-  _buildBodyVeilLayer(veilMat) {
-    // Smooth neck & torso contour matching exact BodyParts3D skeleton bounds
-    const torsoPts = [
-      new THREE.Vector2(0.01, -1.04),
-      new THREE.Vector2(0.62, -1.00),
-      new THREE.Vector2(0.75, -0.68),
-      new THREE.Vector2(0.64, -0.04),
-      new THREE.Vector2(0.73, 0.72),
-      new THREE.Vector2(0.84, 1.24),
-      new THREE.Vector2(0.38, 1.48),
-      new THREE.Vector2(0.25, 1.66),
-      new THREE.Vector2(0.23, 1.98),
-      new THREE.Vector2(0.01, 2.00)
-    ];
-    const torsoGeo = new THREE.LatheGeometry(torsoPts, 36);
-    torsoGeo.scale(1.0, 1.0, 0.62);
-    const torsoVeil = new THREE.Mesh(torsoGeo, veilMat);
-    torsoVeil.position.set(0, 0, 0.06);
-    torsoVeil.renderOrder = 3;
-    this.group.add(torsoVeil);
-
-    // Smooth arms -> hands & thighs -> knees outer silhouette layers (no striated muscle texture)
-    [-1, 1].forEach((s) => {
-      const armGeo = buildVeilTube(
-        [
-          [s * 0.76, 1.28, -0.02],
-          [s * 0.87, 0.72, -0.02],
-          [s * 0.95, 0.14, 0.01],
-          [s * 1.04, -0.34, 0.04],
-          [s * 1.08, -0.82, 0.08],
-          [s * 1.12, -1.32, 0.11],
-          [s * 1.13, -1.52, 0.12]
-        ],
-        [0.21, 0.185, 0.155, 0.14, 0.105, 0.13, 0.055],
-        28,
-        16,
-        0.82
-      );
-      const armVeil = new THREE.Mesh(armGeo, veilMat);
-      armVeil.renderOrder = 3;
-      this.group.add(armVeil);
-
-      const thighGeo = buildVeilTube(
-        [
-          [s * 0.41, -0.84, 0.01],
-          [s * 0.39, -1.68, 0.02],
-          [s * 0.36, -2.56, 0.01]
-        ],
-        [0.34, 0.28, 0.22],
-        22,
-        16,
-        0.92
-      );
-      const thighVeil = new THREE.Mesh(thighGeo, veilMat);
-      thighVeil.renderOrder = 3;
-      this.group.add(thighVeil);
-
-      const kneeCap = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), veilMat);
-      kneeCap.scale.set(0.95, 0.68, 0.90);
-      kneeCap.position.set(s * 0.36, -2.56, 0.01);
-      kneeCap.renderOrder = 3;
-      this.group.add(kneeCap);
-    });
-  }
-
   _snapCalloutsAndStream(refs) {
     this.group.updateMatrixWorld(true);
     const invGroup = this.group.matrixWorld.clone().invert();
@@ -438,49 +280,39 @@ export class DigestiveAnatomy3D {
       return tmp.applyMatrix4(invGroup).clone();
     };
 
-    const oralPt = getCenterLocal(refs.mMouth, 0.50, 0.62, 0.90);
-    const salPt = getCenterLocal(refs.mMouth, 0.88, 0.74, 0.45);
-    const pharPt = getCenterLocal(refs.mMouth, 0.50, 0.16, 0.35);
-    const esophPt = getCenterLocal(refs.mEsoph, 0.50, 0.58, 0.65);
-    const liverPt = getCenterLocal(refs.mLiverR, 0.38, 0.55, 0.75);
+    const oralPt = getCenterLocal(refs.mMouth, 0.50, 0.85, 0.85);
+    const esophPt = getCenterLocal(refs.mEsoph, 0.50, 0.55, 0.65);
+    const liverPt = getCenterLocal(refs.mLiverR, 0.36, 0.55, 0.75);
     const gallPt = getCenterLocal(refs.mGall, 0.35, 0.35, 0.80);
     const stomPt = getCenterLocal(refs.mStomach, 0.60, 0.52, 0.75);
     const duoPt = getCenterLocal(refs.mDuo, 0.35, 0.55, 0.75);
-    const pancPt = getCenterLocal(refs.mPanc, 0.62, 0.55, 0.72);
-    const smallPt = getCenterLocal(refs.mJej, 0.42, 0.42, 0.80);
+    const pancPt = getCenterLocal(refs.mPanc, 0.60, 0.55, 0.75);
+    const smallPt = getCenterLocal(refs.mJej, 0.45, 0.48, 0.80);
     const ilePt = getCenterLocal(refs.mIle, 0.50, 0.50, 0.75);
-    const largePt = getCenterLocal(refs.mRectum, 0.84, 0.68, 0.65);
+    const appPt = getCenterLocal(refs.mCecum, 0.36, 0.16, 0.65);
     const transPt = getCenterLocal(refs.mTrans, 0.50, 0.52, 0.82);
-    const appPt = getCenterLocal(refs.mCecum, 0.36, 0.12, 0.65);
+    const largePt = getCenterLocal(refs.mRectum, 0.86, 0.66, 0.65);
     const rectPt = getCenterLocal(refs.mRectum, 0.25, 0.18, 0.45);
     const anusPt = getCenterLocal(refs.mRectum, 0.25, 0.04, 0.45);
 
     const anchorMap = {
-      'Oral Cavity': oralPt,
-      'Salivary Glands': salPt,
-      Pharynx: pharPt,
+      Mouth: oralPt,
       Esophagus: esophPt,
       Liver: liverPt,
-      Gallbladder: gallPt,
       Stomach: stomPt,
-      Duodenum: duoPt,
       Pancreas: pancPt,
       'Small Intestine': smallPt,
-      'Large Intestine': largePt,
-      Appendix: appPt,
-      Rectum: rectPt,
-      Anus: anusPt
+      'Large Intestine': largePt
     };
 
     const yOffsets = {
-      'Salivary Glands': 0.16,
-      Liver: 0.34,
-      Gallbladder: 0.08,
-      Duodenum: -0.22,
-      'Small Intestine': -0.34,
-      Appendix: -0.32,
-      Rectum: -0.58,
-      Anus: -0.20
+      Mouth: 0.05,
+      Esophagus: 0.04,
+      Liver: 0.12,
+      Stomach: 0.10,
+      Pancreas: -0.06,
+      'Small Intestine': -0.08,
+      'Large Intestine': 0.02
     };
     this.callouts.forEach((c) => {
       const snapped = anchorMap[c.label];
@@ -490,7 +322,7 @@ export class DigestiveAnatomy3D {
       }
     });
 
-    const streamPts = [oralPt, pharPt, esophPt, stomPt, duoPt, smallPt, ilePt, appPt, transPt, largePt, rectPt, anusPt].filter(
+    const streamPts = [oralPt, esophPt, stomPt, duoPt, smallPt, ilePt, appPt, transPt, largePt, rectPt, anusPt].filter(
       Boolean
     );
     if (streamPts.length >= 4) {
@@ -535,10 +367,28 @@ export class DigestiveAnatomy3D {
     this.activeOrganIdx = organIdx;
     this.activeNutrientColor = colorHex;
     this.nutrientOrbs.forEach((o) => o.mesh.material.color.set(colorHex));
+
+    // Gently fade ONLY Stomach when Pancreas (organIdx === 4) is inspected so the Pancreas is clearly visible!
+    this.organMaterials.forEach((items) => {
+      items.forEach(({ mesh, mat }) => {
+        const isStomach = this.stomachFlags.get(mat);
+        if (organIdx === 4 && isStomach) {
+          mat.transparent = true;
+          mat.opacity = 0.28;
+          mat.depthWrite = false;
+          mesh.renderOrder = 3;
+        } else {
+          mat.transparent = false;
+          mat.opacity = 1.0;
+          mat.depthWrite = true;
+          mesh.renderOrder = 1;
+        }
+        mat.needsUpdate = true;
+      });
+    });
   }
 
   update(elapsed) {
-    // Slow ~28s educational step-by-step digestion journey across every organ!
     const tMain = (elapsed * 0.036) % 1;
     let stageOrganIdx = 0;
 
@@ -547,31 +397,30 @@ export class DigestiveAnatomy3D {
       this.bolusMesh.position.copy(p);
       this.bolusHalo.position.copy(p);
 
-      // Transform food bolus color & size naturally through digestion stages
-      let colHex = '#fbbf24'; // Solid chewed food bite
+      let colHex = '#fbbf24';
       let bolusScale = 1.0 + 0.14 * Math.sin(elapsed * 4.5);
       if (tMain < 0.12) {
-        stageOrganIdx = 0; // Mouth & Salivary Glands (chewing)
+        stageOrganIdx = 0;
         colHex = '#fbbf24';
         bolusScale = 1.12 + 0.16 * Math.sin(elapsed * 6);
       } else if (tMain < 0.25) {
-        stageOrganIdx = 1; // Esophagus peristalsis
+        stageOrganIdx = 1;
         colHex = '#f59e0b';
         bolusScale = 0.92;
       } else if (tMain < 0.42) {
-        stageOrganIdx = 2; // Stomach acid churning -> chyme
+        stageOrganIdx = 2;
         colHex = '#f97316';
         bolusScale = 1.05 + 0.22 * Math.sin(elapsed * 5);
       } else if (tMain < 0.52) {
-        stageOrganIdx = 3; // Duodenum receiving Liver Bile & Pancreatic Enzymes
+        stageOrganIdx = 3;
         colHex = '#eab308';
         bolusScale = 0.85;
       } else if (tMain < 0.78) {
-        stageOrganIdx = 5; // Small Intestine nutrient breakdown & absorption
+        stageOrganIdx = 5;
         colHex = this.activeNutrientColor || '#10b981';
         bolusScale = 0.72 + 0.12 * Math.sin(elapsed * 4);
       } else {
-        stageOrganIdx = 6; // Large Intestine water & fibre -> rectum
+        stageOrganIdx = 6;
         colHex = '#785a3a';
         bolusScale = 0.65;
       }
@@ -582,7 +431,6 @@ export class DigestiveAnatomy3D {
       this.bolusHalo.scale.setScalar(bolusScale * (1.1 + 0.18 * Math.sin(elapsed * 4)));
     }
 
-    // Gentle trailing nutrient beads slowly moving along GI tract
     this.nutrientOrbs.forEach((o) => {
       const t = (o.offset + elapsed * 0.036) % 1;
       const pos = this.digestSpline.getPointAt(t);
@@ -591,7 +439,6 @@ export class DigestiveAnatomy3D {
       o.mesh.scale.setScalar(pulse);
     });
 
-    // Slow Bile & Pancreatic Enzyme secretions dripping into Duodenum
     this.bileOrbs.forEach((b) => {
       const t = (b.offset + elapsed * 0.16) % 1;
       b.mesh.position.copy(this.bileSpline.getPointAt(t));
@@ -601,21 +448,20 @@ export class DigestiveAnatomy3D {
       e.mesh.position.copy(this.enzymeSpline.getPointAt(t));
     });
 
-    // When inspecting All Nutrients (-1), gently illuminate the organ currently digesting the bolus!
     this.organMaterials.forEach((mats, idx) => {
       const isSelected = this.activeOrganIdx === idx;
       const isActiveBolusStage =
         this.activeOrganIdx === -1 &&
         (idx === stageOrganIdx || (stageOrganIdx === 3 && idx === 4));
 
-      mats.forEach((mat) => {
+      mats.forEach(({ mat }) => {
         if (!mat || !('emissiveIntensity' in mat)) return;
         if (isSelected) {
-          mat.emissiveIntensity = 0.48 + 0.22 * Math.sin(elapsed * 4.5);
+          mat.emissiveIntensity = 0.34 + 0.12 * Math.sin(elapsed * 4.0);
         } else if (isActiveBolusStage) {
-          mat.emissiveIntensity = 0.28 + 0.12 * Math.sin(elapsed * 4.0);
+          mat.emissiveIntensity = 0.22 + 0.08 * Math.sin(elapsed * 3.5);
         } else {
-          mat.emissiveIntensity = 0.04;
+          mat.emissiveIntensity = 0.06;
         }
       });
     });

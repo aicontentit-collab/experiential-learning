@@ -313,7 +313,7 @@ export function buildFoodMesh3D(food, scale = 1) {
 export class Supermarket3D {
   constructor(canvas) {
     this.canvas = canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.shadowMap.enabled = true;
@@ -343,7 +343,8 @@ export class Supermarket3D {
     this.shopGroup = new THREE.Group();
     this.diningGroup = new THREE.Group();
     this.digestiveGroup = new THREE.Group();
-    this.scene.add(this.shopGroup, this.diningGroup, this.digestiveGroup);
+    this.reportGroup = new THREE.Group();
+    this.scene.add(this.shopGroup, this.diningGroup, this.digestiveGroup, this.reportGroup);
 
     this.aisleHitMeshes = [];
     this.flyingItems = [];
@@ -357,6 +358,7 @@ export class Supermarket3D {
     this._buildShopScene();
     this._buildDiningScene();
     this._buildDigestiveScene();
+    this._buildReportBackdrop();
 
     this.setStage('shop');
   }
@@ -1133,9 +1135,34 @@ export class Supermarket3D {
 
   _buildDigestiveScene() {
     this.digestiveAnatomy = new DigestiveAnatomy3D();
-    this.digestiveAnatomy.group.position.set(-2.35, 0.08, 0);
+    this.digestiveAnatomy.group.position.set(-1.55, 0.05, 0);
     this.digestiveAnatomy.group.scale.setScalar(1.0);
     this.digestiveGroup.add(this.digestiveAnatomy.group);
+  }
+
+  _buildReportBackdrop() {
+    this.reportBokeh = [];
+    const palette = ['#f59e0b', '#1b7a53', '#38bdf8', '#fb923c', '#eab308', '#34d399'];
+    for (let i = 0; i < 18; i++) {
+      const col = palette[i % palette.length];
+      const radius = 0.22 + (i % 4) * 0.12;
+      const geo = i % 3 === 0 ? new THREE.OctahedronGeometry(radius, 0) : new THREE.SphereGeometry(radius, 18, 14);
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: col,
+        roughness: 0.25,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.34,
+        clearcoat: 0.5
+      });
+      const m = new THREE.Mesh(geo, mat);
+      const angle = (i / 18) * Math.PI * 2;
+      const dist = 3.2 + (i % 3) * 1.4;
+      const y = ((i % 5) - 2) * 1.15;
+      m.position.set(Math.cos(angle) * dist, y, -2.0 + Math.sin(angle) * 1.6);
+      this.reportGroup.add(m);
+      this.reportBokeh.push({ mesh: m, baseY: y, phase: i * 0.7, speed: 0.4 + (i % 4) * 0.15 });
+    }
   }
 
   setStage(stageName) {
@@ -1143,27 +1170,36 @@ export class Supermarket3D {
     this.shopGroup.visible = stageName === 'shop';
     this.diningGroup.visible = stageName === 'meals';
     this.digestiveGroup.visible = stageName === 'digest';
+    this.reportGroup.visible = stageName === 'report';
 
     const narrowBoost = this.camera.aspect < 1.15 ? 2.2 : 0;
     if (stageName === 'shop') {
-      this.scene.background.set('#223640');
-      this.scene.fog.color.set('#223640');
+      this.scene.background = new THREE.Color('#223640');
+      this.scene.fog = new THREE.FogExp2('#223640', 0.015);
       this.focusOverview();
     } else if (stageName === 'meals') {
-      this.scene.background.set('#f3d7a4');
-      this.scene.fog.color.set('#f3d7a4');
+      this.scene.background = new THREE.Color('#f3d7a4');
+      this.scene.fog = new THREE.FogExp2('#f3d7a4', 0.015);
       this.camLookTarget.set(0, 1.4, -0.35);
       this.orbitYawTarget = 0;
       this.orbitPitchTarget = 0.42;
       this.orbitRadiusTarget = 7.4 + narrowBoost * 0.6;
     } else if (stageName === 'digest') {
-      this.scene.background.set('#2d4650');
-      this.scene.fog.color.set('#2d4650');
+      // Transparent scene so warm Eye Explorer light studio gradient renders behind organs
+      this.scene.background = null;
+      this.scene.fog = null;
       const isNarrow = this.camera.aspect < 1.15;
-      this.camLookTarget.set(isNarrow ? -0.68 : -0.62, isNarrow ? 0.38 : 0.28, 0);
+      this.camLookTarget.set(isNarrow ? -1.55 : -0.45, isNarrow ? 0.25 : 0.12, 0);
+      this.orbitYawTarget = 0.12;
+      this.orbitPitchTarget = 0.06;
+      this.orbitRadiusTarget = isNarrow ? 7.4 : 6.1;
+    } else if (stageName === 'report') {
+      this.scene.background = null;
+      this.scene.fog = null;
+      this.camLookTarget.set(0, 0, -0.5);
       this.orbitYawTarget = 0;
-      this.orbitPitchTarget = 0.05;
-      this.orbitRadiusTarget = isNarrow ? 8.8 : 7.8;
+      this.orbitPitchTarget = 0.08;
+      this.orbitRadiusTarget = 7.2;
     }
   }
 
@@ -1220,6 +1256,24 @@ export class Supermarket3D {
     this.activeNutrientColor = colorHex;
     this.activeOrganIndex = organIdx;
     this.digestiveAnatomy?.setHighlight(colorHex, organIdx);
+
+    if (this.stage === 'digest') {
+      const isNarrow = this.camera.aspect < 1.15;
+      const gx = -1.55;
+      const focusTable = {
+        '-1': { x: isNarrow ? gx : -0.45, y: isNarrow ? 0.25 : 0.12, r: isNarrow ? 7.4 : 6.1 },
+        0: { x: gx + (isNarrow ? 0 : 0.65), y: 1.75, r: 3.1 },
+        1: { x: gx + (isNarrow ? 0 : 0.72), y: 1.0, r: 3.6 },
+        2: { x: gx + (isNarrow ? 0.2 : 0.85), y: 0.14, r: 3.3 },
+        3: { x: gx + (isNarrow ? -0.25 : 0.55), y: 0.18, r: 3.4 },
+        4: { x: gx + (isNarrow ? 0.1 : 0.78), y: -0.15, r: 3.2 },
+        5: { x: gx + (isNarrow ? 0 : 0.78), y: -0.65, r: 3.7 },
+        6: { x: gx + (isNarrow ? 0 : 0.82), y: -0.70, r: 4.1 }
+      };
+      const f = focusTable[organIdx] || focusTable['-1'];
+      this.camLookTarget.set(f.x, f.y, 0);
+      this.orbitRadiusTarget = f.r;
+    }
   }
 
   pickDigestiveOrgan(clientX, clientY) {
@@ -1344,9 +1398,18 @@ export class Supermarket3D {
       }
     }
 
-    // Smooth digestive orb flow & organ pulsing on realistic 3D anatomy
+    // Smooth digestive orb flow & organ pulsing on bone-free 3D organs
     if (this.digestiveGroup.visible && this.digestiveAnatomy) {
       this.digestiveAnatomy.update(elapsed);
+    }
+
+    // Gentle floating celebratory bokeh in Stage 4 Report
+    if (this.reportGroup.visible && this.reportBokeh) {
+      this.reportBokeh.forEach((b) => {
+        b.mesh.position.y = b.baseY + Math.sin(elapsed * b.speed + b.phase) * 0.28;
+        b.mesh.rotation.x += dt * 0.35;
+        b.mesh.rotation.y += dt * 0.45;
+      });
     }
 
     this.renderer.render(this.scene, this.camera);

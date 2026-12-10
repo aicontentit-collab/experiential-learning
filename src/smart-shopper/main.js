@@ -117,6 +117,7 @@ function startLevel(idx) {
 
   world.syncCartItems(state.cart);
   world.setStage('shop');
+  document.getElementById('shopper-app').className = 'stage-shop';
   world.resetOrbitDrag();
   closeModal();
   renderAll();
@@ -212,12 +213,14 @@ function setStage(stage) {
   }
 
   state.stage = stage;
+  document.getElementById('shopper-app').className = `stage-${stage}`;
   soundFX.tick(600);
   world.resetOrbitDrag();
 
   if (stage === 'meals') {
     world.rebuildDiningPlates(getLevel().plates, state.plateAssignments);
   } else if (stage === 'digest') {
+    state.activeOrganIdx = -1;
     const nut = NUTRIENT_GUIDE.find((n) => n.id === state.activeNutrientId) || NUTRIENT_GUIDE[0];
     world.setDigestiveHighlight(nut.color, state.activeOrganIdx);
   }
@@ -592,11 +595,11 @@ function renderMealsOverlay(overlay) {
 function renderDigestOverlay(overlay) {
   const nut = NUTRIENT_GUIDE.find((n) => n.id === state.activeNutrientId) || NUTRIENT_GUIDE[0];
   const steps = [
-    { idx: 0, title: '1. Mouth & Salivary Glands', text: nut.mouth },
+    { idx: 0, title: '1. Mouth', text: nut.mouth },
     { idx: 1, title: '2. Esophagus (Food Pipe)', text: nut.esophagus },
-    { idx: 2, title: '3. Stomach (Acid & Churning)', text: nut.stomach },
-    { idx: 3, title: '4. Liver & Gallbladder (Bile)', text: nut.liver },
-    { idx: 4, title: '5. Pancreas (Digestive Enzymes)', text: nut.pancreas },
+    { idx: 2, title: '3. Stomach', text: nut.stomach },
+    { idx: 3, title: '4. Liver', text: nut.liver },
+    { idx: 4, title: '5. Pancreas', text: nut.pancreas },
     { idx: 5, title: '6. Small Intestine (Absorption)', text: nut.smallIntestine },
     { idx: 6, title: '7. Large Intestine (Water & Fibre)', text: nut.largeIntestine }
   ];
@@ -604,14 +607,19 @@ function renderDigestOverlay(overlay) {
   overlay.innerHTML = `
     <section class="cream-panel digest-panel">
       <div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-          <h2 style="font-size:17px; font-weight:900;">🧬 Human Digestive Dissection</h2>
-          <button class="hud-pill" id="btn-toggle-labels" type="button" style="padding:4px 10px; font-size:11px; flex-shrink:0;">
-            ${state.labelsVisible ? '🏷️ Hide Labels' : '🏷️ Show Labels'}
-          </button>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <h2 style="font-size:17px; font-weight:900;">🧬 3D Human Digestive System</h2>
+          <div style="display:flex; gap:5px; flex-shrink:0;">
+            <button class="hud-pill" id="btn-reset-digest-cam" type="button" style="padding:4px 9px; font-size:11px;">
+              👁️ Full View
+            </button>
+            <button class="hud-pill" id="btn-toggle-labels" type="button" style="padding:4px 10px; font-size:11px;">
+              ${state.labelsVisible ? '🏷️ Hide Labels' : '🏷️ Show Labels'}
+            </button>
+          </div>
         </div>
         <p style="font-size:12px; color:var(--ink-muted); margin-top:3px;">
-          Drag to inspect the 3D human body or tap any <strong>organ</strong> on the body / list below!
+          Drag to rotate the 3D organs or tap any <strong>part</strong> below to zoom &amp; trace nutrients!
         </p>
       </div>
 
@@ -663,6 +671,13 @@ function renderDigestOverlay(overlay) {
     });
   });
 
+  document.getElementById('btn-reset-digest-cam')?.addEventListener('click', () => {
+    state.activeOrganIdx = -1;
+    soundFX.tick(620);
+    world.setDigestiveHighlight(nut.color, -1);
+    renderStageOverlay();
+  });
+
   document.getElementById('btn-toggle-labels')?.addEventListener('click', () => {
     state.labelsVisible = !state.labelsVisible;
     soundFX.tick(620);
@@ -682,6 +697,9 @@ function renderDigestOverlay(overlay) {
 function renderReportOverlay(overlay) {
   const lvl = getLevel();
   const report = evaluateBasket(lvl, state.cart, state.plateAssignments, state.usedCompare);
+  const { spent, count, left } = getCartTotals();
+  const budgetLeft = Math.max(0, left);
+  const filledPlates = lvl.plates.filter((p) => (state.plateAssignments[p.id] || []).length > 0).length;
 
   // Save best stars & unlock next level
   const prevStars = state.progress.starsByLevel[lvl.id] || 0;
@@ -696,48 +714,99 @@ function renderReportOverlay(overlay) {
 
   const starsStr = '★'.repeat(report.stars) + '☆'.repeat(3 - report.stars);
   const nextLevel = LEVELS[state.levelIdx + 1];
+  const rankLabel =
+    report.stars === 3 ? 'Smart Nutrition Champion!' : report.stars === 2 ? 'Balanced Food Explorer' : 'Growing Smart Shopper';
+  const circumference = 2 * Math.PI * 26;
+  const dashOffset = circumference * (1 - report.totalScore / 100);
 
   overlay.innerHTML = `
     <section class="cream-panel report-shell">
-      <div class="report-header">
-        <div>
-          <span style="font-size:11px; font-weight:900; color:var(--forest-dark); text-transform:uppercase;">Level ${lvl.id} · ${lvl.name}</span>
-          <h2 style="font-size:21px; font-weight:900;">Nutrition &amp; Budget Report</h2>
+      <div class="report-hero">
+        <div class="report-hero-left">
+          <div class="report-trophy-badge">${report.stars === 3 ? '🏆' : report.stars === 2 ? '🌟' : '🥗'}</div>
+          <div>
+            <span class="report-rank-pill">Level ${lvl.id} · ${lvl.name}</span>
+            <h2 style="font-size:21px; font-weight:900; color:var(--ink);">${rankLabel}</h2>
+            <p style="font-size:12px; color:var(--ink-muted); font-weight:700;">Nutrition, Meal Planning &amp; Budget Summary</p>
+          </div>
         </div>
-        <div style="text-align:right;">
-          <div style="font-size:24px; color:#f59e0b; letter-spacing:2px;">${starsStr}</div>
-          <strong style="font-size:17px; color:var(--forest-dark);">${report.totalScore} / 100 pts</strong>
+
+        <div class="report-score-cluster">
+          <div style="text-align:right;">
+            <div style="font-size:24px; color:#f59e0b; letter-spacing:2px;">${starsStr}</div>
+            <span style="font-size:11px; font-weight:800; color:var(--ink-muted);">${report.earnedBadges.length} Badges Unlocked</span>
+          </div>
+          <div class="score-ring-wrap">
+            <svg width="68" height="68" viewBox="0 0 68 68">
+              <circle cx="34" cy="34" r="26" fill="none" stroke="#e2e8f0" stroke-width="6.5" />
+              <circle
+                cx="34"
+                cy="34"
+                r="26"
+                fill="none"
+                stroke="#1b7a53"
+                stroke-width="6.5"
+                stroke-linecap="round"
+                stroke-dasharray="${circumference.toFixed(1)}"
+                stroke-dashoffset="${dashOffset.toFixed(1)}"
+              />
+            </svg>
+            <div class="score-ring-val">
+              <strong>${report.totalScore}</strong>
+              <span>/ 100</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="report-stats-strip">
+        <div class="stat-chip-card">
+          <div class="stat-chip-icon">💰</div>
+          <div><strong>₹${spent} / ₹${lvl.budget}</strong><span>₹${budgetLeft} budget remaining</span></div>
+        </div>
+        <div class="stat-chip-card">
+          <div class="stat-chip-icon">🛒</div>
+          <div><strong>${count} Food Items</strong><span>Smart basket total</span></div>
+        </div>
+        <div class="stat-chip-card">
+          <div class="stat-chip-icon">🍽️</div>
+          <div><strong>${filledPlates} / ${lvl.plates.length} Plates</strong><span>Meals balanced &amp; plated</span></div>
+        </div>
+        <div class="stat-chip-card">
+          <div class="stat-chip-icon">🏅</div>
+          <div><strong>${report.earnedBadges.length} / ${BADGE_DEFS.length} Badges</strong><span>Achievements earned</span></div>
         </div>
       </div>
 
       <div class="report-grid">
-        <div>
-          <h3 style="font-size:13px; font-weight:900; margin-bottom:8px;">📊 Performance Breakdown</h3>
+        <div class="report-card-section">
+          <h3 style="font-size:13.5px; font-weight:900; margin-bottom:10px; color:var(--forest-dark);">📊 Performance Breakdown</h3>
           ${report.metrics
-            .map(
-              (m) => `
+            .map((m) => {
+              const tone = m.pct >= 80 ? '' : m.pct >= 50 ? 'mid' : 'low';
+              return `
               <div class="score-bar-item">
                 <div class="score-bar-top">
                   <span>${m.label}</span>
                   <span>${m.note} (${m.pct}%)</span>
                 </div>
-                <div class="score-track"><div class="score-fill" style="width:${m.pct}%"></div></div>
+                <div class="score-track"><div class="score-fill ${tone}" style="width:${m.pct}%"></div></div>
               </div>
-            `
-            )
+            `;
+            })
             .join('')}
         </div>
 
         <div style="display:flex; flex-direction:column; gap:10px;">
-          <div>
-            <h3 style="font-size:13px; font-weight:900; margin-bottom:6px;">💡 Personalised Feedback</h3>
-            <ul style="padding-left:18px; font-size:12px; color:var(--ink-muted); line-height:1.45;">
-              ${report.feedback.map((fb) => `<li>${fb}</li>`).join('')}
-            </ul>
+          <div class="report-card-section">
+            <h3 style="font-size:13.5px; font-weight:900; margin-bottom:7px; color:var(--forest-dark);">💡 Personalised Takeaways</h3>
+            <div class="feedback-list">
+              ${report.feedback.map((fb) => `<div class="feedback-card">${fb}</div>`).join('')}
+            </div>
           </div>
 
-          <div>
-            <h3 style="font-size:13px; font-weight:900; margin-bottom:6px;">🏅 Badges Earned (${report.earnedBadges.length}/${BADGE_DEFS.length})</h3>
+          <div class="report-card-section">
+            <h3 style="font-size:13.5px; font-weight:900; margin-bottom:7px; color:var(--forest-dark);">🏅 Badges (${report.earnedBadges.length}/${BADGE_DEFS.length})</h3>
             <div class="badges-grid">
               ${BADGE_DEFS.map((b) => {
                 const got = report.earnedBadges.includes(b.id);
@@ -996,8 +1065,8 @@ function buildDigestCalloutLabels() {
     .map(
       (_, i) =>
         `<g data-cg="${i}">
-          <line x1="0" y1="0" x2="0" y2="0" stroke="rgba(241,245,249,0.82)" stroke-width="1.6" />
-          <circle cx="0" cy="0" r="3.4" fill="#22c55e" stroke="#ffffff" stroke-width="1.1" />
+          <line x1="0" y1="0" x2="0" y2="0" stroke="rgba(15, 118, 110, 0.55)" stroke-width="1.6" />
+          <circle cx="0" cy="0" r="3.8" fill="#0f766e" stroke="#ffffff" stroke-width="1.3" />
         </g>`
     )
     .join('');
@@ -1026,9 +1095,15 @@ function updateDigestCallouts() {
   const items = world.getDigestCallouts();
   const panelEl = document.querySelector('.digest-panel');
   const hudEl = document.querySelector('.top-hud');
-  const maxRight = panelEl ? panelEl.getBoundingClientRect().left - 8 : window.innerWidth - 10;
+  const panelRect = panelEl?.getBoundingClientRect();
+  const isBottomSheet = window.innerWidth <= 640 && panelRect;
+  const maxRight = isBottomSheet
+    ? window.innerWidth - 12
+    : panelRect
+      ? panelRect.left - 10
+      : window.innerWidth - 10;
   const minTop = hudEl ? hudEl.getBoundingClientRect().bottom + 12 : 106;
-  const maxBot = window.innerHeight - 14;
+  const maxBot = isBottomSheet ? Math.max(minTop + 40, panelRect.top - 12) : window.innerHeight - 14;
 
   const positioned = items.map((c, i) => {
     const el = calloutEls[i];

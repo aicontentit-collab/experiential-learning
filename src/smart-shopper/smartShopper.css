@@ -33,6 +33,16 @@ body {
   position: relative;
   width: 100vw;
   height: 100vh;
+  background: radial-gradient(circle at 45% 45%, #d9d1c3 0%, #c8beb0 58%, #b3a796 100%);
+  transition: background 0.35s ease;
+}
+
+#shopper-app.stage-digest {
+  background: radial-gradient(circle at 45% 45%, #d9d1c3 0%, #c8beb0 58%, #b3a796 100%);
+}
+
+#shopper-app.stage-report {
+  background: radial-gradient(circle at 50% 30%, #f7f0e2 0%, #e7dcc7 58%, #d2c3aa 100%);
 }
 
 #shopper-canvas {
@@ -608,18 +618,18 @@ body {
 .callout-lbl {
   position: absolute;
   transform: translateY(-50%);
-  background: rgba(255, 253, 245, 0.90);
-  border: 1px solid #cbd5e1;
-  color: #1e293b;
-  font-size: 10.5px;
-  font-weight: 800;
+  background: rgba(255, 253, 249, 0.96);
+  border: 1.5px solid #cbbfa8;
+  color: #0f172a;
+  font-size: 11px;
+  font-weight: 900;
   letter-spacing: 0.01em;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 5px 14px rgba(45, 32, 16, 0.12);
   white-space: nowrap;
   cursor: pointer;
   pointer-events: auto;
-  padding: 2px 6px;
-  border-radius: 6px;
+  padding: 4px 10px;
+  border-radius: 9px;
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
@@ -629,7 +639,8 @@ body {
 
 .callout-lbl:hover,
 .callout-lbl.active {
-  background: rgba(27, 122, 83, 0.88);
+  background: #0f766e;
+  border-color: #0d5c56;
   color: #ffffff;
 }
 
@@ -678,25 +689,142 @@ body {
   background: var(--forest-soft);
 }
 
-/* Stage 4: Basket Report (2-Column Above-The-Fold Dashboard) */
+/* Stage 4: Celebratory Nutrition & Budget Report Dashboard */
 .report-shell {
   position: absolute;
-  top: 0;
+  top: 4px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(980px, 100%);
-  max-height: 100%;
-  padding: 16px 20px;
+  width: min(1020px, 98%);
+  max-height: calc(100% - 8px);
+  padding: 18px 22px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+  background: rgba(255, 252, 246, 0.97);
+  border: 2.5px solid #d5c5ab;
+  box-shadow: 0 22px 50px rgba(45, 32, 16, 0.18);
 }
 
-.report-header {
+.report-hero {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #e6f6ef 0%, #fef6e4 55%, #ffffff 100%);
+  border: 1.5px solid #cde7da;
+}
+
+.report-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.report-trophy-badge {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fbbf24, #d97706);
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  box-shadow: 0 8px 18px rgba(217, 119, 6, 0.28);
+  flex-shrink: 0;
+}
+
+.report-rank-pill {
+  display: inline-block;
+  background: var(--forest);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-bottom: 4px;
+}
+
+.report-score-cluster {
+  display: flex;
+  align-items: center;
   gap: 12px;
+  flex-shrink: 0;
+}
+
+.score-ring-wrap {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+}
+
+.score-ring-wrap svg {
+  transform: rotate(-90deg);
+}
+
+.score-ring-val {
+  position: absolute;
+  text-align: center;
+  line-height: 1.05;
+}
+
+.score-ring-val strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--forest-dark);
+}
+
+.score-ring-val span {
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+
+.report-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.stat-chip-card {
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  border-radius: 13px;
+  padding: 8px 11px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stat-chip-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--cream);
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.stat-chip-card strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.stat-chip-card span {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
 }
 
 .report-grid {
@@ -708,11 +836,22 @@ body {
   gap: 16px;
 }
 
+.report-card-section {
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+
 .score-bar-item {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-bottom: 8px;
+  margin-bottom: 9px;
+}
+
+.score-bar-item:last-child {
+  margin-bottom: 0;
 }
 
 .score-bar-top {
@@ -735,6 +874,31 @@ body {
   border-radius: 999px;
 }
 
+.score-fill.mid {
+  background: linear-gradient(90deg, #fbbf24, #d97706);
+}
+
+.score-fill.low {
+  background: linear-gradient(90deg, #fb7185, #e11d48);
+}
+
+.feedback-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.feedback-card {
+  background: var(--cream);
+  border-left: 3.5px solid var(--forest);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 11.8px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.38;
+}
+
 .badges-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -742,16 +906,17 @@ body {
 }
 
 .badge-tile {
-  background: #ffffff;
-  border: 1.5px solid var(--border);
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border: 1.5px solid #fcd34d;
   border-radius: 10px;
-  padding: 6px 8px;
+  padding: 7px 9px;
   font-size: 11px;
 }
 
 .badge-tile.locked {
-  opacity: 0.45;
-  background: #f1f5f9;
+  opacity: 0.48;
+  background: #f8fafc;
+  border-color: #e2e8f0;
 }
 
 .panel-footer {
@@ -820,6 +985,13 @@ body {
   .meals-columns,
   .report-grid {
     grid-template-columns: 1fr;
+  }
+  .report-stats-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .report-hero {
+    flex-direction: column;
+    align-items: flex-start;
   }
   .digest-panel {
     width: 100%;
