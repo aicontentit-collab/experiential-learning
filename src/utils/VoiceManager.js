@@ -45,7 +45,7 @@ class VoiceManager {
       try {
         // Unlock HTML5 Audio element on user gesture
         this._audio.muted = true;
-        this._audio.src = '/assets/voices/shopkeeper_welcome.mp3?v=in2';
+        this._audio.src = '/assets/voices/shopkeeper_welcome.mp3?v=el1';
         const p = this._audio.play();
         if (p && typeof p.then === 'function') {
           p.then(() => {

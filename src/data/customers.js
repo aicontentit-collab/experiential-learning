@@ -4,7 +4,7 @@
  * and calibrated eyeglass anchors.
  */
 
-const V = '?v=in2';
+const V = '?v=el1';
 
 export const SHOPKEEPER_CLIPS = {
   welcome: `/assets/voices/shopkeeper_welcome.mp3${V}`,
