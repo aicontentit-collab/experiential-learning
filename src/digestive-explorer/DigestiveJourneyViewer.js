@@ -227,6 +227,29 @@ export class DigestiveJourneyViewer {
       addOrganPart('largeIntestine', digGeos.dig_transverse_colon, '#cf755e');
       addOrganPart('largeIntestine', digGeos.dig_descending_sigmoid_rectum, '#bf654f');
 
+      // Snap Large Intestine & Small Intestine callout pins directly onto outer colon & central coil surfaces
+      this.calloutAnchors = ORGAN_CALLOUTS.map((c) => ({ ...c }));
+      const box = new THREE.Box3();
+      const setAnchorFromMesh = (id, mesh, rx, ry, rz) => {
+        if (!mesh) return;
+        box.setFromObject(mesh);
+        const entry = this.calloutAnchors.find((c) => c.id === id);
+        if (!entry) return;
+        // Convert world Box3 point back to modelGroup local coordinates
+        const pt = new THREE.Vector3(
+          THREE.MathUtils.lerp(box.min.x, box.max.x, rx),
+          THREE.MathUtils.lerp(box.min.y, box.max.y, ry),
+          THREE.MathUtils.lerp(box.min.z, box.max.z, rz)
+        );
+        this.modelGroup.worldToLocal(pt);
+        entry.anchorLocal = [pt.x, pt.y, pt.z];
+      };
+      this.modelGroup.updateMatrixWorld(true);
+      const smallMesh = this.partMeshes.smallIntestine[1]?.mesh; // jejunum central coil
+      const largeCecumMesh = this.partMeshes.largeIntestine[0]?.mesh; // outer ascending colon on left
+      setAnchorFromMesh('smallIntestine', smallMesh, 0.56, 0.48, 0.88);
+      setAnchorFromMesh('largeIntestine', largeCecumMesh, 0.22, 0.56, 0.72);
+
       this._applyFocusStyling();
       this.onProgress?.({ percent: 100, text: 'Ready' });
     } catch (err) {
@@ -245,24 +268,27 @@ export class DigestiveJourneyViewer {
 
   _applyFocusStyling() {
     const active = this.activeOrganId;
+    const isIsolated = active !== 'all';
     Object.entries(this.partMeshes).forEach(([partId, items]) => {
-      const isSelected = active !== 'all' && active === partId;
-      items.forEach(({ mesh, mat, baseColor, isStomach }) => {
-        // When inspecting the Pancreas (tucked behind the Stomach), softly glass-fade only the Stomach
-        const revealPancreas = active === 'pancreas' && isStomach;
-        if (revealPancreas) {
-          mat.transparent = true;
-          mat.opacity = 0.28;
-          mat.depthWrite = false;
-          mesh.renderOrder = 3;
-        } else {
+      const isSelected = active === partId;
+      items.forEach(({ mesh, mat, baseColor }) => {
+        if (!isIsolated || isSelected) {
           mat.transparent = false;
           mat.opacity = 1.0;
           mat.depthWrite = true;
+          mat.side = THREE.DoubleSide;
           mesh.renderOrder = 1;
+          mat.emissiveIntensity = isSelected ? 0.24 : 0.08;
+        } else {
+          // Very low ghost opacity so ONLY the clicked organ stands out sharply!
+          mat.transparent = true;
+          mat.opacity = 0.13;
+          mat.depthWrite = false;
+          mat.side = THREE.FrontSide;
+          mesh.renderOrder = 3;
+          mat.emissiveIntensity = 0.02;
         }
         mat.color.copy(baseColor);
-        mat.emissiveIntensity = isSelected ? 0.26 : 0.08;
         mat.needsUpdate = true;
       });
     });
@@ -271,7 +297,8 @@ export class DigestiveJourneyViewer {
   getProjectedCallouts() {
     this.camera.updateMatrixWorld();
     const out = [];
-    for (const c of ORGAN_CALLOUTS) {
+    const list = this.calloutAnchors || ORGAN_CALLOUTS;
+    for (const c of list) {
       const worldPt = new THREE.Vector3(...c.anchorLocal)
         .multiplyScalar(MODEL_SCALE)
         .add(new THREE.Vector3(...MODEL_OFFSET));

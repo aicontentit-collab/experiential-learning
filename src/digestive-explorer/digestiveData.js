@@ -87,6 +87,6 @@ export const ORGAN_CALLOUTS = [
   { id: 'liver', label: 'Liver', anchorLocal: [-0.062, -0.015, 0.068] },
   { id: 'stomach', label: 'Stomach', anchorLocal: [0.056, -0.025, 0.072] },
   { id: 'pancreas', label: 'Pancreas', anchorLocal: [0.022, -0.088, 0.052] },
-  { id: 'smallIntestine', label: 'Small Intestine', anchorLocal: [0.028, -0.184, 0.076] },
-  { id: 'largeIntestine', label: 'Large Intestine', anchorLocal: [0.085, -0.175, 0.045] }
+  { id: 'smallIntestine', label: 'Small Intestine', anchorLocal: [0.018, -0.192, 0.080] },
+  { id: 'largeIntestine', label: 'Large Intestine', anchorLocal: [-0.088, -0.205, 0.048] }
 ];

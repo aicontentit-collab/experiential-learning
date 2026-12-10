@@ -147,8 +147,8 @@ export class DigestiveAnatomy3D {
       { label: 'Liver', side: 'left', organIdx: 3, pos: new THREE.Vector3(-0.28, 0.22, 0.14), labelX: -1.22, labelY: 0.34 },
       { label: 'Stomach', side: 'right', organIdx: 2, pos: new THREE.Vector3(0.24, 0.12, 0.16), labelX: 1.16, labelY: 0.24 },
       { label: 'Pancreas', side: 'right', organIdx: 4, pos: new THREE.Vector3(0.12, -0.18, 0.10), labelX: 1.18, labelY: -0.18 },
-      { label: 'Small Intestine', side: 'left', organIdx: 5, pos: new THREE.Vector3(-0.10, -0.68, 0.18), labelX: -1.22, labelY: -0.72 },
-      { label: 'Large Intestine', side: 'right', organIdx: 6, pos: new THREE.Vector3(0.36, -0.64, 0.08), labelX: 1.20, labelY: -0.62 }
+      { label: 'Small Intestine', side: 'right', organIdx: 5, pos: new THREE.Vector3(0.08, -0.68, 0.22), labelX: 1.22, labelY: -0.70 },
+      { label: 'Large Intestine', side: 'left', organIdx: 6, pos: new THREE.Vector3(-0.38, -0.74, 0.14), labelX: -1.22, labelY: -0.70 }
     ];
   }
 
@@ -287,11 +287,12 @@ export class DigestiveAnatomy3D {
     const stomPt = getCenterLocal(refs.mStomach, 0.60, 0.52, 0.75);
     const duoPt = getCenterLocal(refs.mDuo, 0.35, 0.55, 0.75);
     const pancPt = getCenterLocal(refs.mPanc, 0.60, 0.55, 0.75);
-    const smallPt = getCenterLocal(refs.mJej, 0.45, 0.48, 0.80);
+    const smallPt = getCenterLocal(refs.mJej, 0.58, 0.48, 0.88);
     const ilePt = getCenterLocal(refs.mIle, 0.50, 0.50, 0.75);
-    const appPt = getCenterLocal(refs.mCecum, 0.36, 0.16, 0.65);
+    const largeColonPin = getCenterLocal(refs.mCecum, 0.22, 0.56, 0.72);
+    const largePt = getCenterLocal(refs.mRectum, 0.84, 0.68, 0.65);
     const transPt = getCenterLocal(refs.mTrans, 0.50, 0.52, 0.82);
-    const largePt = getCenterLocal(refs.mRectum, 0.86, 0.66, 0.65);
+    const appPt = getCenterLocal(refs.mCecum, 0.36, 0.16, 0.65);
     const rectPt = getCenterLocal(refs.mRectum, 0.25, 0.18, 0.45);
     const anusPt = getCenterLocal(refs.mRectum, 0.25, 0.04, 0.45);
 
@@ -302,7 +303,7 @@ export class DigestiveAnatomy3D {
       Stomach: stomPt,
       Pancreas: pancPt,
       'Small Intestine': smallPt,
-      'Large Intestine': largePt
+      'Large Intestine': largeColonPin
     };
 
     const yOffsets = {
@@ -368,20 +369,23 @@ export class DigestiveAnatomy3D {
     this.activeNutrientColor = colorHex;
     this.nutrientOrbs.forEach((o) => o.mesh.material.color.set(colorHex));
 
-    // Gently fade ONLY Stomach when Pancreas (organIdx === 4) is inspected so the Pancreas is clearly visible!
-    this.organMaterials.forEach((items) => {
+    const isIsolated = organIdx >= 0;
+    this.organMaterials.forEach((items, idx) => {
+      const isSelected = idx === organIdx;
       items.forEach(({ mesh, mat }) => {
-        const isStomach = this.stomachFlags.get(mat);
-        if (organIdx === 4 && isStomach) {
-          mat.transparent = true;
-          mat.opacity = 0.28;
-          mat.depthWrite = false;
-          mesh.renderOrder = 3;
-        } else {
+        if (!isIsolated || isSelected) {
           mat.transparent = false;
           mat.opacity = 1.0;
           mat.depthWrite = true;
+          mat.side = THREE.DoubleSide;
           mesh.renderOrder = 1;
+        } else {
+          // Low ghost opacity for all non-selected organs so the clicked part stands out clearly!
+          mat.transparent = true;
+          mat.opacity = 0.13;
+          mat.depthWrite = false;
+          mat.side = THREE.FrontSide;
+          mesh.renderOrder = 3;
         }
         mat.needsUpdate = true;
       });
