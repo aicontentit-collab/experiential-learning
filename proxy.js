@@ -19,7 +19,7 @@ export default async function proxy(request) {
   const onPlayerHost = isPlayerArenaHost(host);
 
   // Always allow static bundle/image/font assets so games render at full CDN speed
-  if (pathname.startsWith('/assets/') || pathname === '/favicon.ico') {
+  if (pathname.startsWith('/assets/') || pathname.startsWith('/anatomy/') || pathname === '/favicon.ico') {
     return next();
   }
 

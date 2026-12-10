@@ -5,6 +5,6 @@
   "outputDirectory": "dist",
   "proxy": {
     "entrypoint": "proxy.js",
-    "matcher": ["/((?!assets/|favicon\\.ico).*)"]
+    "matcher": ["/((?!assets/|anatomy/|favicon\\.ico).*)"]
   }
 }
