@@ -129,12 +129,57 @@ function econLabSVG() {
   `;
 }
 
+function littleBotanistSVG() {
+  return `
+    <svg class="light-thumb-svg" viewBox="0 0 360 190" aria-hidden="true">
+      <rect x="34" y="14" width="292" height="162" rx="16" fill="#bae6fd" stroke="#d9c29c" stroke-width="2.5"/>
+      <!-- Rolling Hill + Picket Fence -->
+      <path d="M35,108 Q110,72 190,94 Q265,70 325,96 L325,112 L35,112 Z" fill="#4ade80"/>
+      <rect x="35" y="106" width="290" height="8" fill="#22c55e"/>
+      <!-- Smiling Sun -->
+      <circle cx="272" cy="48" r="19" fill="#fde047" stroke="#f59e0b" stroke-width="2"/>
+      <circle cx="266" cy="45" r="1.8" fill="#78350f"/>
+      <circle cx="278" cy="45" r="1.8" fill="#78350f"/>
+      <path d="M266,51 Q272,56 278,51" fill="none" stroke="#78350f" stroke-width="1.8" stroke-linecap="round"/>
+      <!-- Soil Cutaway -->
+      <path d="M35,114 L325,114 L325,160 C325,168 318,175 310,175 L50,175 C42,175 35,168 35,160 Z" fill="#6b3e24"/>
+      <circle cx="95" cy="142" r="4" fill="#9c785c"/>
+      <circle cx="255" cy="152" r="5" fill="#4e2b18"/>
+      <circle cx="132" cy="158" r="3" fill="#b09176"/>
+      <!-- Underground Roots + Seed -->
+      <path d="M180,126 L180,165 M180,137 Q156,146 144,160 M180,143 Q204,152 216,164" fill="none" stroke="#fef3c7" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="180" cy="126" rx="8" ry="6" fill="#d97706" stroke="#fde68a" stroke-width="1.4"/>
+      <circle cx="163" cy="147" r="2.6" fill="#38bdf8"/>
+      <circle cx="198" cy="152" r="2.6" fill="#38bdf8"/>
+      <!-- Plant Stem, Leaves & Blooming Flower -->
+      <path d="M180,114 L180,55" stroke="#16a34a" stroke-width="5.5" stroke-linecap="round"/>
+      <ellipse cx="163" cy="92" rx="14" ry="7" transform="rotate(-24 163 92)" fill="#4ade80" stroke="#15803d" stroke-width="1.5"/>
+      <ellipse cx="197" cy="80" rx="14" ry="7" transform="rotate(24 197 80)" fill="#4ade80" stroke="#15803d" stroke-width="1.5"/>
+      <g transform="translate(180,48)">
+        <circle cx="0" cy="-11" r="7.5" fill="#facc15"/>
+        <circle cx="11" cy="-3" r="7.5" fill="#facc15"/>
+        <circle cx="7" cy="9" r="7.5" fill="#facc15"/>
+        <circle cx="-7" cy="9" r="7.5" fill="#facc15"/>
+        <circle cx="-11" cy="-3" r="7.5" fill="#facc15"/>
+        <circle cx="0" cy="0" r="9" fill="#fb923c"/>
+        <circle cx="-3" cy="-1.5" r="1.5" fill="#451a03"/>
+        <circle cx="3" cy="-1.5" r="1.5" fill="#451a03"/>
+        <path d="M-3,2.5 Q0,5.5 3,2.5" fill="none" stroke="#451a03" stroke-width="1.4" stroke-linecap="round"/>
+      </g>
+      <!-- Blue Watering Can -->
+      <rect x="242" y="92" width="24" height="19" rx="5" fill="#38bdf8" stroke="#0284c7" stroke-width="1.8"/>
+      <line x1="242" y1="100" x2="226" y2="88" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+  `;
+}
+
 const PORTAL_APPS = [
   {
     id: 'eyewear-entrepreneur',
     title: 'Optic Emporium — The Eyewear Entrepreneur',
     href: '/games/eyewear-entrepreneur.html',
     category: 'game',
+    categories: ['game'],
     featured: true,
     badge: 'FINAL GAME • PLAYABLE',
     subject: 'Science + Maths + Entrepreneurship',
@@ -147,10 +192,27 @@ const PORTAL_APPS = [
     cta: 'Play Final Game →'
   },
   {
+    id: 'little-botanist-garden',
+    title: 'Little Botanist Garden — From Seed to Plant',
+    href: '/games/little-botanist-garden.html',
+    category: 'game',
+    categories: ['game', 'nature'],
+    featured: false,
+    badge: 'INTERACTIVE GAME • GRADES 1–2',
+    subject: 'Nature Explorer • Plant Life Cycle',
+    thumbType: 'svg',
+    svgFn: littleBotanistSVG,
+    description:
+      'Plant a Magic Bean, Sunflower, or Tomato seed! Dig, cover, and water the soil, balance Sunlight, Water & Air across a 10-week Day/Night cycle, measure growth with a ruler, and unlock all 10 Plant Diary stages.',
+    outcomes: ['10-Week Life Cycle', 'Sunlight, Water & Air', 'Growth Diary & Ruler'],
+    cta: 'Play Garden Game →'
+  },
+  {
     id: 'eye-explorer',
     title: '3D Human Eye Model',
     href: '/sims/eye-explorer.html',
     category: 'sim3d',
+    categories: ['sim3d'],
     featured: false,
     badge: '3D MODEL • HIGH GRAPHIC',
     subject: 'Biology • Eye Anatomy',
@@ -166,6 +228,7 @@ const PORTAL_APPS = [
     title: 'Plant Explorer 3D — Interactive Plant Model',
     href: '/sims/plant-explorer.html',
     category: 'sim3d',
+    categories: ['sim3d', 'nature'],
     featured: false,
     badge: '3D MODEL • HIGH GRAPHIC',
     subject: 'Biology • Plant Science',
@@ -181,6 +244,7 @@ const PORTAL_APPS = [
     title: 'Unit Economics & Break-Even Lab',
     href: '/sims/unit-economics.html',
     category: 'maths',
+    categories: ['maths'],
     featured: false,
     badge: 'INTERACTIVE LAB',
     subject: 'Maths • Financial Literacy',
@@ -209,9 +273,12 @@ function renderCatalog(filterCat = 'all') {
   }
 
   const grid = document.getElementById('catalog-grid');
-  const items = filterCat === 'all' ? PORTAL_APPS : PORTAL_APPS.filter((a) => a.category === filterCat);
+  const items =
+    filterCat === 'all'
+      ? PORTAL_APPS
+      : PORTAL_APPS.filter((a) => (a.categories ? a.categories.includes(filterCat) : a.category === filterCat));
   const nonFeaturedCount = items.filter((a) => !a.featured).length;
-  grid.classList.toggle('two-col', nonFeaturedCount === 2);
+  grid.classList.toggle('two-col', nonFeaturedCount === 2 || nonFeaturedCount === 4);
 
   grid.innerHTML = items
     .map((app) => {

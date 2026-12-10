@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <title>Little Botanist Garden — From Seed to Plant</title>
+    <script>
+      if (location.hostname === 'play-challenge-arena.vercel.app' || location.pathname.indexOf('/s/') === 0) {
+        document.documentElement.classList.add('locked-session');
+      }
+    </script>
+    <style>html.locked-session #btn-back-portal { display: none !important; }</style>
+  </head>
+  <body>
+    <div id="garden-app">
+      <canvas id="garden-canvas"></canvas>
+
+      <!-- Top HUD Row -->
+      <header class="garden-top-bar">
+        <div class="top-left-group">
+          <a class="cream-pill back-pill" href="/" id="btn-back-portal">← Portal</a>
+          <div class="cream-card week-card">
+            <div class="week-head">
+              <strong id="hud-week-title">Week 0 • Magic Bean</strong>
+              <span class="stage-chip" id="hud-stage-pill">Sowing Time</span>
+            </div>
+            <div class="week-dots" id="week-dots"></div>
+          </div>
+        </div>
+
+        <div class="top-right-group">
+          <div class="cream-pill daynight-pill">
+            <span id="daynight-label">☀️ Day</span>
+            <input type="range" id="slider-daynight" min="0" max="100" value="15" aria-label="Day and night cycle" />
+          </div>
+          <button class="action-pill amber" id="btn-diary" type="button">📖 Diary</button>
+          <button class="action-pill green" id="btn-ruler" type="button">📏 Ruler</button>
+          <button class="circle-pill" id="btn-sound" type="button" title="Toggle Sound">🔊</button>
+          <button class="circle-pill coral" id="btn-reset" type="button" title="Reset Garden">↺</button>
+        </div>
+      </header>
+
+      <!-- Top-Center Coaching Prompt Banner -->
+      <div class="prompt-toast" id="prompt-toast">
+        <span class="toast-icon" id="toast-icon">🌱</span>
+        <span class="toast-text" id="toast-text">Choose a seed and dig a hole in the soil!</span>
+      </div>
+
+      <!-- Left Sidebar: Environment Controls -->
+      <aside class="cream-card env-panel">
+        <div class="env-group">
+          <div class="env-label">☀️ Sunlight</div>
+          <div class="env-btn-row" data-env="sunlight">
+            <button class="env-btn" data-val="low" type="button">Low</button>
+            <button class="env-btn active" data-val="on" type="button">On</button>
+            <button class="env-btn" data-val="high" type="button">High</button>
+          </div>
+        </div>
+        <div class="env-group">
+          <div class="env-label">💧 Water</div>
+          <div class="env-btn-row" data-env="water">
+            <button class="env-btn" data-val="low" type="button">Low</button>
+            <button class="env-btn active" data-val="enough" type="button">Enough</button>
+            <button class="env-btn" data-val="too_much" type="button">Too Much</button>
+          </div>
+        </div>
+        <div class="env-group">
+          <div class="env-label">💨 Air</div>
+          <div class="env-btn-row" data-env="air">
+            <button class="env-btn active" data-val="enough" type="button">Enough</button>
+            <button class="env-btn" data-val="low" type="button">Low</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Sidebar: Plant Telemetry -->
+      <aside class="cream-card telemetry-panel">
+        <div class="tele-row">
+          <span>🌿 Leaves</span>
+          <strong id="tele-leaves">0</strong>
+        </div>
+        <div class="tele-row">
+          <span>📏 Height</span>
+          <strong id="tele-height">0 cm</strong>
+        </div>
+        <div class="tele-row">
+          <span>💚 Health</span>
+          <strong id="tele-health" class="health-happy">Happy</strong>
+        </div>
+        <div class="health-track">
+          <div class="health-fill" id="tele-health-bar" style="width: 100%"></div>
+        </div>
+      </aside>
+
+      <!-- Bottom Action Dock -->
+      <footer class="bottom-dock-wrap">
+        <div class="cream-card bottom-dock" id="bottom-dock"></div>
+      </footer>
+
+      <!-- Welcome / Diary / Seed Peek Modals -->
+      <div class="garden-modal-backdrop" id="garden-modal-backdrop">
+        <div class="cream-card garden-modal" id="garden-modal-box" role="dialog" aria-modal="true"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/little-botanist/main.js"></script>
+  </body>
+</html>

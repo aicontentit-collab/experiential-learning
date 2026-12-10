@@ -11,6 +11,7 @@ export default defineConfig({
         portal: resolve(import.meta.dirname, 'index.html'),
         admin: resolve(import.meta.dirname, 'admin.html'),
         eyewearEntrepreneur: resolve(import.meta.dirname, 'games/eyewear-entrepreneur.html'),
+        littleBotanist: resolve(import.meta.dirname, 'games/little-botanist-garden.html'),
         eyeExplorer: resolve(import.meta.dirname, 'sims/eye-explorer.html'),
         plantExplorer: resolve(import.meta.dirname, 'sims/plant-explorer.html'),
         unitEconomics: resolve(import.meta.dirname, 'sims/unit-economics.html')

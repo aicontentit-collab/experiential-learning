@@ -11,6 +11,13 @@ export const GAME_CATALOG = {
     icon: '🎮',
     path: '/games/eyewear-entrepreneur.html'
   },
+  'little-botanist-garden': {
+    id: 'little-botanist-garden',
+    title: 'Little Botanist Garden — From Seed to Plant',
+    shortTitle: 'Little Botanist',
+    icon: '🌻',
+    path: '/games/little-botanist-garden.html'
+  },
   'eye-explorer': {
     id: 'eye-explorer',
     title: '3D Human Eye Explorer',
