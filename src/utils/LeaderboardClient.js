@@ -46,6 +46,13 @@ export const GAME_CATALOG = {
     icon: '🧬',
     path: '/sims/digestive-explorer.html'
   },
+  'digestive-process': {
+    id: 'digestive-process',
+    title: '3D Digestion System Complete Process',
+    shortTitle: '3D Digestion Process',
+    icon: '🧬',
+    path: '/sims/digestive-process.html'
+  },
   'unit-economics': {
     id: 'unit-economics',
     title: 'Unit Economics & Break-Even Lab',

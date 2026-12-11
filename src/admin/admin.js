@@ -180,7 +180,8 @@ function renderTable() {
       const hasProfit =
         gameMeta.id !== 'eye-explorer' &&
         gameMeta.id !== 'plant-explorer' &&
-        gameMeta.id !== 'digestive-explorer';
+        gameMeta.id !== 'digestive-explorer' &&
+        gameMeta.id !== 'digestive-process';
       const profitVal = Number(row.netProfit || 0);
       const profitStr = hasProfit
         ? `${profitVal >= 0 ? '+' : '−'}₹${Math.abs(profitVal).toLocaleString('en-IN')}`
@@ -250,6 +251,7 @@ const PLACEHOLDERS_BY_GAME = {
   'eye-explorer': 'e.g. Grade 7 Biology — 3D Human Eye Exploration',
   'plant-explorer': 'e.g. Grade 2 Science — Plant Explorer 3D Discovery',
   'digestive-explorer': 'e.g. Grade 6 Biology — 3D Human Digestive System Lab',
+  'digestive-process': 'e.g. Grade 6 Biology — 3D Digestion System Complete Process',
   'unit-economics': 'e.g. Entrepreneurship Club — Break-Even Lab'
 };
 

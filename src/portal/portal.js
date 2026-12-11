@@ -161,6 +161,44 @@ function digestiveModelSVG() {
   `;
 }
 
+function digestiveProcessSVG() {
+  return `
+    <svg class="light-thumb-svg" viewBox="0 0 360 190" aria-hidden="true">
+      <defs>
+        <radialGradient id="dpStudioBg" cx="48%" cy="46%" r="68%">
+          <stop offset="0%" stop-color="#e5ddd0"/>
+          <stop offset="65%" stop-color="#cec4b5"/>
+          <stop offset="100%" stop-color="#b8ac9b"/>
+        </radialGradient>
+      </defs>
+      <rect x="38" y="14" width="284" height="162" rx="16" fill="url(#dpStudioBg)" stroke="#cbbfa8" stroke-width="2"/>
+      <!-- Oral Cavity & Esophagus -->
+      <path d="M164,34 L180,38 L180,78" fill="none" stroke="#dc5b56" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="176" cy="54" r="3.5" fill="#f59e0b"/>
+      <!-- Liver + Emerald Gallbladder -->
+      <path d="M148,74 C148,64 176,65 182,76 C172,84 152,88 148,74 Z" fill="#992e27" stroke="#f87171" stroke-width="1"/>
+      <ellipse cx="163" cy="87" rx="5.5" ry="3.6" transform="rotate(-25 163 87)" fill="#16a34a"/>
+      <!-- Translucent Stomach + Fizzing Acid Pool -->
+      <path d="M181,74 C198,70 208,82 202,95 C197,104 182,103 176,97" fill="#d95145" fill-opacity="0.82" stroke="#fde047" stroke-width="1.5"/>
+      <ellipse cx="194" cy="92" rx="7" ry="4.5" fill="#84cc16"/>
+      <!-- Golden Pancreas -->
+      <path d="M174,102 Q190,99 203,103" fill="none" stroke="#e8b64c" stroke-width="5" stroke-linecap="round"/>
+      <!-- Large Intestine Arch + Small Intestine Coils -->
+      <path d="M153,146 L152,112 Q180,106 208,112 L207,144 Q192,150 180,158"
+        fill="none" stroke="#b34c3a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M165,118 Q180,114 195,120 Q164,126 194,132 Q165,138 192,143"
+        fill="none" stroke="#cf5645" stroke-width="5.5" stroke-linecap="round"/>
+      <!-- Step Pills -->
+      <rect x="48" y="34" width="66" height="17" rx="6" fill="#fffdf9" stroke="#cbbfa8" stroke-width="1.2"/>
+      <text x="81" y="45" text-anchor="middle" font-size="8" font-weight="900" fill="#0f766e">1. CHEW &amp; SALIVA</text>
+      <rect x="242" y="74" width="70" height="17" rx="6" fill="#fffdf9" stroke="#cbbfa8" stroke-width="1.2"/>
+      <text x="277" y="85" text-anchor="middle" font-size="8" font-weight="900" fill="#1e293b">3. HCl ACID</text>
+      <rect x="242" y="128" width="70" height="17" rx="6" fill="#fffdf9" stroke="#cbbfa8" stroke-width="1.2"/>
+      <text x="277" y="139" text-anchor="middle" font-size="8" font-weight="900" fill="#1e293b">6-7. ABSORB</text>
+    </svg>
+  `;
+}
+
 function econLabSVG() {
   return `
     <svg class="light-thumb-svg" viewBox="0 0 360 190" aria-hidden="true">
@@ -365,6 +403,22 @@ const PORTAL_APPS = [
       'Orbit a bright, studio-lit 3D model of the human digestive system. Click the bottom organ buttons or labels to zoom directly onto the Mouth, Esophagus, Stomach, Liver, Pancreas, Small Intestine, and Large Intestine.',
     outcomes: ['7 Digestive Organs', 'Click-to-Zoom Parts', 'Clean Studio View'],
     cta: 'Open 3D Digestive System →'
+  },
+  {
+    id: 'digestive-process',
+    title: '3D Digestion System Complete Process',
+    href: '/sims/digestive-process.html',
+    category: 'sim3d',
+    categories: ['sim3d', 'nature'],
+    featured: false,
+    badge: '3D SIMULATION • STEP-BY-STEP',
+    subject: 'Biology • Complete Digestion Process',
+    thumbType: 'svg',
+    svgFn: digestiveProcessSVG,
+    description:
+      'Pick 1 of 5 foods and watch the complete digestion process step-by-step in 3D: chewing & saliva mixing, peristalsis inside the esophagus, stomach HCl acid reactions, liver bile, pancreas enzymes & intestinal absorption.',
+    outcomes: ['5 Foods · 7 Steps', 'Animated Digestion Process', 'Clean Studio View'],
+    cta: 'Open Complete Process →'
   },
   {
     id: 'unit-economics',

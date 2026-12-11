@@ -16,6 +16,7 @@ export default defineConfig({
         eyeExplorer: resolve(import.meta.dirname, 'sims/eye-explorer.html'),
         plantExplorer: resolve(import.meta.dirname, 'sims/plant-explorer.html'),
         digestiveExplorer: resolve(import.meta.dirname, 'sims/digestive-explorer.html'),
+        digestiveProcess: resolve(import.meta.dirname, 'sims/digestive-process.html'),
         unitEconomics: resolve(import.meta.dirname, 'sims/unit-economics.html')
       }
     }
