@@ -394,21 +394,21 @@ export class DigestiveJourneyViewer {
       addOrgan('transverse', digGeos.dig_transverse_colon, '#ba523f');
       addOrgan('rectum', digGeos.dig_descending_sigmoid_rectum, '#a1402f');
 
-      // Supporting Skeleton (Cranium, Hinged Mandible/Jaw, Eyes, Spine, Translucent Ribs, Pelvis, Limbs & Hands)
-      const addBone = (key, geo, opacity = 0.88, matrix = null) => {
+      // Supporting Skeleton (All bones matched to chest ribcage's light translucent opacity, zero eyes)
+      const addBone = (key, geo, opacity = 0.22, matrix = null) => {
         if (!geo) return;
         const g = matrix ? geo.clone().applyMatrix4(matrix) : geo;
         const mat = createBoneMat('#d2c5aa', opacity);
         const mesh = new THREE.Mesh(g, mat);
-        mesh.castShadow = opacity > 0.5;
+        mesh.castShadow = false;
         mesh.receiveShadow = true;
-        mesh.renderOrder = opacity < 0.9 ? 4 : 1;
+        mesh.renderOrder = 4;
         this.root.add(mesh);
-        this.boneRefs[key] = { mesh, mat, translucentInGhost: opacity < 0.5 };
+        this.boneRefs[key] = { mesh, mat, translucentInGhost: true };
       };
 
-      addBone('cranium', headGeos.cranium, 0.28, fullHeadMatrix);
-      addBone('ribcage', torsoParts.skel_ribcage, 0.22);
+      addBone('cranium', headGeos.cranium, 0.22, fullHeadMatrix);
+      addBone('ribcage', torsoParts.skel_ribcage, 0.20);
 
       // Hinged 3D Jaw rotating accurately around anatomical TMJ pivot for chewing!
       if (headGeos.jaw) {
@@ -418,30 +418,21 @@ export class DigestiveJourneyViewer {
 
         const jawGeo = headGeos.jaw.clone().applyMatrix4(fullHeadMatrix);
         jawGeo.translate(-pivotWorld.x, -pivotWorld.y, -pivotWorld.z);
-        const jawMat = createBoneMat('#d2c5aa', 0.34);
+        const jawMat = createBoneMat('#d2c5aa', 0.22);
         const jawMesh = new THREE.Mesh(jawGeo, jawMat);
-        jawMesh.renderOrder = 3;
+        jawMesh.renderOrder = 4;
         this.jawPivotGroup.add(jawMesh);
         this.root.add(this.jawPivotGroup);
         this.boneRefs.jaw = { mesh: jawMesh, mat: jawMat, translucentInGhost: true };
       }
 
-      if (headGeos.eyes) {
-        const eyeMesh = new THREE.Mesh(
-          headGeos.eyes.clone().applyMatrix4(fullHeadMatrix),
-          new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.16, metalness: 0.08 })
-        );
-        eyeMesh.renderOrder = 3;
-        this.root.add(eyeMesh);
-      }
-
-      addBone('thoracic', torsoParts.spine_thoracic, 0.88);
-      addBone('lumbar', torsoParts.spine_lumbar, 0.88);
-      addBone('sacrum', torsoParts.spine_sacrum, 0.88);
-      addBone('shoulder', torsoParts.skel_shoulder, 0.82);
-      addBone('pelvis', torsoParts.skel_pelvis, 0.78);
-      addBone('handL', handBones.hand_bones_L, 0.92);
-      addBone('handR', handBones.hand_bones_R, 0.92);
+      addBone('thoracic', torsoParts.spine_thoracic, 0.22);
+      addBone('lumbar', torsoParts.spine_lumbar, 0.22);
+      addBone('sacrum', torsoParts.spine_sacrum, 0.22);
+      addBone('shoulder', torsoParts.skel_shoulder, 0.22);
+      addBone('pelvis', torsoParts.skel_pelvis, 0.22);
+      addBone('handL', handBones.hand_bones_L, 0.22);
+      addBone('handR', handBones.hand_bones_R, 0.22);
 
       const limbBones = [
         'cervical_skel',
@@ -459,7 +450,7 @@ export class DigestiveJourneyViewer {
       for (const bName of limbBones) {
         const entry = bodyMeta.meshes.find((m) => m.name === bName);
         if (entry && bodyGeos[bName]) {
-          addBone(bName, bodyGeos[bName], 0.88, cmToViewer.clone().multiply(makeCmMatrix(entry.sourceFrame)));
+          addBone(bName, bodyGeos[bName], 0.22, cmToViewer.clone().multiply(makeCmMatrix(entry.sourceFrame)));
         }
       }
 
@@ -528,11 +519,11 @@ export class DigestiveJourneyViewer {
   setGhostBones(ghost) {
     this.ghostBones = !!ghost;
     Object.entries(this.boneRefs).forEach(([key, ref]) => {
-      let op = this.ghostBones ? (ref.translucentInGhost ? 0.24 : 0.72) : 0.94;
-      if (key === 'jaw' || key === 'cranium') op = this.ghostBones ? 0.26 : 0.85;
+      const op = this.ghostBones ? (key === 'ribcage' ? 0.20 : 0.22) : 0.86;
       ref.mat.transparent = op < 0.99;
       ref.mat.opacity = op;
       ref.mat.depthWrite = op >= 0.99;
+      ref.mesh.castShadow = !this.ghostBones;
       ref.mat.needsUpdate = true;
     });
   }
