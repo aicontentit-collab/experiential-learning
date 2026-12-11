@@ -61,6 +61,13 @@ const GAME_CATALOG = {
     icon: '🧬',
     path: '/sims/digestive-process.html'
   },
+  'digestive-skeleton': {
+    id: 'digestive-skeleton',
+    title: '3D Digestive System & Skeleton — Full Atlas',
+    shortTitle: '3D Digestion + Bones',
+    icon: '🦴',
+    path: '/sims/digestive-skeleton.html'
+  },
   'unit-economics': {
     id: 'unit-economics',
     title: 'Unit Economics & Break-Even Lab',

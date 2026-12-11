@@ -199,6 +199,39 @@ function digestiveProcessSVG() {
   `;
 }
 
+function digestiveSkeletonSVG() {
+  return `
+    <svg class="light-thumb-svg" viewBox="0 0 360 190" aria-hidden="true">
+      <defs>
+        <radialGradient id="dsStudioBg" cx="48%" cy="46%" r="68%">
+          <stop offset="0%" stop-color="#e5ddd0"/>
+          <stop offset="65%" stop-color="#cec4b5"/>
+          <stop offset="100%" stop-color="#b8ac9b"/>
+        </radialGradient>
+      </defs>
+      <rect x="38" y="14" width="284" height="162" rx="16" fill="url(#dsStudioBg)" stroke="#cbbfa8" stroke-width="2"/>
+      <!-- Cranium, Spine, Ribcage & Pelvis Bones -->
+      <circle cx="180" cy="36" r="11" fill="#d9ceb6" fill-opacity="0.55" stroke="#b6a686" stroke-width="1.4"/>
+      <line x1="180" y1="47" x2="180" y2="148" stroke="#cfc2a6" stroke-width="4" stroke-linecap="round"/>
+      <ellipse cx="180" cy="78" rx="22" ry="18" fill="none" stroke="#cfc2a6" stroke-width="2.2" stroke-dasharray="5 3"/>
+      <path d="M158,136 Q180,152 202,136" fill="none" stroke="#cfc2a6" stroke-width="4.5" stroke-linecap="round"/>
+      <!-- Oral Cavity & Esophagus -->
+      <path d="M168,36 L180,40 L180,78" fill="none" stroke="#dc5b56" stroke-width="4.5" stroke-linecap="round"/>
+      <!-- Liver + Gallbladder + Stomach + Intestines -->
+      <path d="M152,75 C152,66 176,67 182,77 C172,84 156,87 152,75 Z" fill="#992e27"/>
+      <ellipse cx="164" cy="86" rx="4.5" ry="3" fill="#16a34a"/>
+      <path d="M181,74 C196,71 205,82 200,94 C195,102 182,101 177,95" fill="#d95145" stroke="#fde047" stroke-width="1.3"/>
+      <path d="M158,136 L157,112 Q180,107 203,112 L202,135" fill="none" stroke="#a1402f" stroke-width="8" stroke-linecap="round"/>
+      <path d="M167,116 Q180,113 193,118 Q167,123 192,128 Q168,133 190,137" fill="none" stroke="#cf5645" stroke-width="4.5" stroke-linecap="round"/>
+      <!-- Callout Pills -->
+      <rect x="48" y="34" width="66" height="17" rx="6" fill="#fffdf9" stroke="#cbbfa8" stroke-width="1.2"/>
+      <text x="81" y="45" text-anchor="middle" font-size="8" font-weight="900" fill="#0f766e">JAW &amp; SALIVA</text>
+      <rect x="242" y="128" width="70" height="17" rx="6" fill="#fffdf9" stroke="#cbbfa8" stroke-width="1.2"/>
+      <text x="277" y="139" text-anchor="middle" font-size="8" font-weight="900" fill="#1e293b">GI + BONES</text>
+    </svg>
+  `;
+}
+
 function econLabSVG() {
   return `
     <svg class="light-thumb-svg" viewBox="0 0 360 190" aria-hidden="true">
@@ -419,6 +452,22 @@ const PORTAL_APPS = [
       'Pick 1 of 5 foods and watch the complete digestion process step-by-step in 3D: chewing & saliva mixing, peristalsis inside the esophagus, stomach HCl acid reactions, liver bile, pancreas enzymes & intestinal absorption.',
     outcomes: ['5 Foods · 7 Steps', 'Animated Digestion Process', 'Clean Studio View'],
     cta: 'Open Complete Process →'
+  },
+  {
+    id: 'digestive-skeleton',
+    title: '3D Digestive System & Skeleton — Full Atlas',
+    href: '/sims/digestive-skeleton.html',
+    category: 'sim3d',
+    categories: ['sim3d', 'nature'],
+    featured: false,
+    badge: '3D ATLAS • SKELETON + DIGESTION',
+    subject: 'Biology • Anatomy & Digestion',
+    thumbType: 'svg',
+    svgFn: digestiveSkeletonSVG,
+    description:
+      'Explore the complete 3D human skeleton (cranium, hinged chewing jaw, ribcage, spine, pelvis & limbs) together with the 7-step digestive process and 13 labeled anatomical callouts on a bright studio backdrop.',
+    outcomes: ['Full Skeleton + Organs', '7-Step Digestion', '13 Interactive Labels'],
+    cta: 'Open Full Atlas →'
   },
   {
     id: 'unit-economics',
