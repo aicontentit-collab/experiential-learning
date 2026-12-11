@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <title>Petal Market — Realistic Flower Shop &amp; Counting Maths Game</title>
+    <meta
+      name="description"
+      content="Take Mom's pocket money to the flower shop! Choose from 5 realistic flowers priced ₹1 to ₹5, stay within budget, pay with coins &amp; notes, and count your flowers out loud 1-by-1 before leaving."
+    />
+    <script>
+      if (location.hostname === 'play-challenge-arena.vercel.app' || location.pathname.indexOf('/s/') === 0) {
+        document.documentElement.classList.add('locked-session');
+      }
+    </script>
+    <style>html.locked-session #btn-back-portal { display: none !important; }</style>
+  </head>
+  <body>
+    <div id="market-app">
+      <!-- Realistic Sunlit Flower Shop Stage Backdrop -->
+      <div class="shop-backdrop" id="shop-backdrop"></div>
+
+      <!-- Top Boutique HUD (Matching Optic Emporium Warmth & Clarity) -->
+      <header class="market-top-bar">
+        <div class="top-cluster">
+          <a class="hud-pill back-pill" href="/" id="btn-back-portal">← Portal</a>
+          <div class="hud-pill brand-pill">🌸 Petal Market</div>
+          <div class="metric-pill">
+            <span class="m-lbl">MISSION</span>
+            <strong class="m-val" id="stat-mission">1 / 5</strong>
+          </div>
+          <div class="metric-pill">
+            <span class="m-lbl">MOM'S ORDER</span>
+            <strong class="m-val green" id="stat-target">5 Flowers</strong>
+          </div>
+          <div class="metric-pill">
+            <span class="m-lbl">WALLET</span>
+            <strong class="m-val amber" id="stat-wallet">₹10</strong>
+          </div>
+          <div class="metric-pill">
+            <span class="m-lbl">BASKET</span>
+            <strong class="m-val teal" id="stat-basket">0 / 5</strong>
+          </div>
+          <div class="metric-pill">
+            <span class="m-lbl">SCORE</span>
+            <strong class="m-val crimson" id="stat-score">0</strong>
+          </div>
+        </div>
+
+        <div class="top-cluster">
+          <button class="hud-pill" id="btn-voice" type="button" title="Toggle Voice &amp; Sound">🔊 Voice: ON</button>
+          <button class="hud-pill danger-pill" id="btn-reset" type="button" title="Restart Game">↺ Restart</button>
+        </div>
+      </header>
+
+      <!-- Dynamic Stage Canvas (Home Order -> Shop Shelves -> Checkout -> Exit 1-by-1 Count) -->
+      <main class="stage-viewport" id="stage-viewport"></main>
+
+      <!-- Floating Toast Banner -->
+      <div class="toast-banner hidden" id="toast-banner"></div>
+    </div>
+
+    <script type="module" src="/src/petal-market/main.js"></script>
+  </body>
+</html>

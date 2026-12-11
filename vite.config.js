@@ -13,6 +13,7 @@ export default defineConfig({
         eyewearEntrepreneur: resolve(import.meta.dirname, 'games/eyewear-entrepreneur.html'),
         littleBotanist: resolve(import.meta.dirname, 'games/little-botanist-garden.html'),
         realBotanyLab: resolve(import.meta.dirname, 'games/real-botany-lab.html'),
+        petalMarket: resolve(import.meta.dirname, 'games/petal-market.html'),
         smartFoodShopper: resolve(import.meta.dirname, 'games/smart-food-shopper.html'),
         eyeExplorer: resolve(import.meta.dirname, 'sims/eye-explorer.html'),
         plantExplorer: resolve(import.meta.dirname, 'sims/plant-explorer.html'),

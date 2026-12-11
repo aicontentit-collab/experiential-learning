@@ -52,6 +52,21 @@ const PORTAL_APPS = [
     cta: 'Play Photo Plant Lab →'
   },
   {
+    id: 'petal-market',
+    title: 'Petal Market — Flower Shop Maths & Counting',
+    href: '/games/petal-market.html',
+    category: 'game',
+    categories: ['game', 'nature', 'maths'],
+    featured: false,
+    badge: 'REAL PHOTO SHOP • GRADES 1–4',
+    subject: 'Maths + Money + Counting',
+    coverUrl: '/assets/covers/petal-market.jpg',
+    description:
+      'Take Mom’s ₹10 or ₹20 pocket money to a sunlit flower shop! Pick from 5 real flowers (₹1 to ₹5), pay with coins & notes for change, and count every single flower out loud (1, 2, 3...) before stepping out!',
+    outcomes: ['₹1–₹5 Budget Shopping', 'Coins & Change Maths', 'Voice-Guided 1–20 Counting'],
+    cta: 'Play Flower Shop →'
+  },
+  {
     id: 'smart-food-shopper',
     title: 'The Smart Food Shopper — Supermarket Adventure',
     href: '/games/smart-food-shopper.html',

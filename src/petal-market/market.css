@@ -1,0 +1,790 @@
+:root {
+  --ink: #1e293b;
+  --muted: #475569;
+  --cream: rgba(255, 252, 245, 0.94);
+  --cream-solid: #fffdf8;
+  --teal: #0f766e;
+  --green: #16a34a;
+  --amber: #d97706;
+  --crimson: #be123c;
+  --border: rgba(30, 41, 59, 0.12);
+  --shadow: 0 14px 36px rgba(15, 23, 42, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--ink);
+  overflow: hidden;
+  user-select: none;
+}
+
+#market-app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px 14px;
+  gap: 10px;
+}
+
+/* Realistic Sunlit Flower Shop Backdrop */
+.shop-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-image: linear-gradient(180deg, rgba(255, 250, 240, 0.25) 0%, rgba(15, 23, 42, 0.42) 100%),
+    url('/assets/flower-shop/shop-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  transition: filter 0.5s ease;
+}
+
+/* --- Top Boutique HUD (Matching Optic Emporium) --- */
+.market-top-bar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.top-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hud-pill,
+.metric-pill {
+  background: var(--cream);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+}
+
+.hud-pill {
+  appearance: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  padding: 8px 14px;
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.hud-pill:hover {
+  transform: translateY(-1px);
+}
+
+.brand-pill {
+  background: linear-gradient(135deg, #0f766e, #15803d);
+  color: #fff;
+  border-color: transparent;
+  cursor: default;
+}
+
+.brand-pill:hover {
+  transform: none;
+}
+
+.danger-pill:hover {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.metric-pill {
+  padding: 5px 12px;
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.m-lbl {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.m-val {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.m-val.green {
+  color: #15803d;
+}
+.m-val.amber {
+  color: #b45309;
+}
+.m-val.teal {
+  color: var(--teal);
+}
+.m-val.crimson {
+  color: var(--crimson);
+}
+
+/* --- Main Stage Viewport --- */
+.stage-viewport {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Shared Frosted Boutique Panel */
+.panel-card {
+  background: var(--cream);
+  backdrop-filter: blur(14px);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+}
+
+/* --- Stage 1: Home Order with Mom --- */
+.home-stage-card {
+  width: min(760px, 100%);
+  padding: 24px 28px;
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 22px;
+  align-items: center;
+}
+
+.portrait-frame {
+  width: 220px;
+  height: 220px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 3px solid #fff;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
+}
+
+.portrait-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.portrait-sm {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+  flex-shrink: 0;
+}
+
+.portrait-sm img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mission-chip {
+  display: inline-flex;
+  background: #dcfce7;
+  color: #166534;
+  font-size: 11.5px;
+  font-weight: 900;
+  padding: 4px 11px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.speech-bubble {
+  background: #ffffff;
+  border: 1.5px solid rgba(15, 118, 110, 0.22);
+  border-radius: 16px;
+  padding: 13px 16px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.45;
+  color: var(--ink);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
+.order-stats-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.order-stat-box {
+  flex: 1;
+  min-width: 120px;
+  background: #fffbeb;
+  border: 1.5px solid #fde68a;
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+
+.order-stat-box.green {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+
+.order-stat-lbl {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.order-stat-val {
+  font-size: 22px;
+  font-weight: 900;
+  color: #b45309;
+}
+
+.order-stat-box.green .order-stat-val {
+  color: #15803d;
+}
+
+/* --- Stage 2: Flower Shop Counter & 5 Real Flower Stalls --- */
+.shop-layout {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 10px;
+  min-height: 0;
+}
+
+.shopkeeper-banner {
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.florist-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 240px;
+}
+
+.stalls-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.flower-stall-card {
+  background: var(--cream-solid);
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 20px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+  transition: transform 0.18s ease, border-color 0.18s ease, opacity 0.2s ease;
+  min-height: 0;
+}
+
+.flower-stall-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(15, 118, 110, 0.45);
+}
+
+.flower-stall-card.selected-any {
+  border-color: #16a34a;
+  box-shadow: 0 10px 28px rgba(22, 163, 74, 0.24);
+}
+
+.flower-photo-box {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 110px;
+  border-radius: 14px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.flower-photo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.28s ease;
+}
+
+.flower-stall-card:hover .flower-photo-box img {
+  transform: scale(1.05);
+}
+
+.price-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #fde047;
+  font-size: 14px;
+  font-weight: 900;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(253, 224, 71, 0.65);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+}
+
+.qty-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: #16a34a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+}
+
+.stall-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.stall-name {
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.stall-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.qty-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qty-btn {
+  appearance: none;
+  border: 1.5px solid var(--border);
+  background: #f8fafc;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 7px 0;
+  flex: 1;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.qty-btn:hover:not(:disabled) {
+  background: #dcfce7;
+  border-color: #16a34a;
+  color: #166534;
+}
+
+.qty-btn.add-btn {
+  background: #0f766e;
+  color: #fff;
+  border-color: #0f766e;
+}
+
+.qty-btn.add-btn:hover:not(:disabled) {
+  background: #115e59;
+  color: #fff;
+}
+
+.qty-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Bottom Basket & Checkout Dock */
+.basket-dock {
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.basket-thumbs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-height: 38px;
+}
+
+.basket-mini {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.basket-summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bill-readout {
+  text-align: right;
+  line-height: 1.15;
+}
+
+.bill-readout span {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  display: block;
+}
+
+.bill-readout strong {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+/* --- Stage 3: Pay Money Counter --- */
+.checkout-card {
+  width: min(860px, 100%);
+  padding: 22px 24px;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 20px;
+  align-items: stretch;
+}
+
+.receipt-box {
+  background: #fffbeb;
+  border: 1.5px dashed #d97706;
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.receipt-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+  font-weight: 800;
+  gap: 8px;
+}
+
+.receipt-line img {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.currency-tray {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.currency-btn {
+  appearance: none;
+  border: 2px solid #b45309;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 5px 12px rgba(180, 83, 9, 0.22);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.currency-btn.coin {
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 30%, #fef08a, #f59e0b);
+  color: #78350f;
+  font-size: 16px;
+}
+
+.currency-btn.note {
+  height: 54px;
+  min-width: 82px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #dcfce7, #86efac);
+  border-color: #15803d;
+  color: #14532d;
+  font-size: 16px;
+}
+
+.currency-btn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.currency-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* --- Stage 4: Exit 1-by-1 Flower Counting Stage --- */
+.exit-count-card {
+  width: min(980px, 100%);
+  max-height: 100%;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.exit-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.big-counter-box {
+  background: linear-gradient(135deg, #0f766e, #15803d);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 18px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  box-shadow: 0 8px 20px rgba(15, 118, 110, 0.28);
+}
+
+.big-counter-num {
+  font-size: 32px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.big-counter-word {
+  font-size: 16px;
+  font-weight: 800;
+  color: #fef08a;
+}
+
+.counting-mat {
+  flex: 1;
+  min-height: 180px;
+  max-height: 390px;
+  overflow-y: auto;
+  background: rgba(248, 250, 245, 0.9);
+  border: 2px dashed rgba(15, 118, 110, 0.32);
+  border-radius: 18px;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+  align-content: start;
+}
+
+.counted-flower-slot {
+  position: relative;
+  background: #fff;
+  border: 2px solid #86efac;
+  border-radius: 16px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.1);
+  animation: popIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.counted-flower-slot.latest {
+  border-color: #d97706;
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.38), 0 8px 18px rgba(15, 23, 42, 0.15);
+}
+
+.counted-flower-slot img {
+  width: 68px;
+  height: 68px;
+  border-radius: 12px;
+  object-fit: cover;
+  display: block;
+}
+
+.slot-num-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #d97706, #ea580c);
+  color: #fff;
+  border: 2px solid #fff;
+  font-size: 13.5px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+
+.slot-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.waiting-slot {
+  border: 2px dashed rgba(148, 163, 184, 0.45);
+  border-radius: 16px;
+  min-height: 98px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #94a3b8;
+}
+
+/* Primary Buttons */
+.btn-primary,
+.btn-secondary {
+  appearance: none;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 900;
+  padding: 11px 20px;
+  border-radius: 14px;
+  cursor: pointer;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #16a34a, #0f766e);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(22, 163, 74, 0.28);
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: #f1f5f9;
+  color: var(--ink);
+  border: 1.5px solid var(--border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: #e2e8f0;
+}
+
+/* Toast Banner */
+.toast-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 30;
+  background: rgba(15, 23, 42, 0.92);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 800;
+  padding: 10px 18px;
+  border-radius: 999px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+}
+
+.toast-banner.hidden {
+  display: none;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 960px) {
+  .stalls-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow-y: auto;
+  }
+  .home-stage-card,
+  .checkout-card {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+    max-height: 100%;
+  }
+  .portrait-frame {
+    width: 150px;
+    height: 150px;
+    margin: 0 auto;
+  }
+}
