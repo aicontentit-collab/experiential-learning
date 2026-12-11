@@ -261,15 +261,18 @@ function updateCalloutPositions() {
     visibleItems.push({ c, dom, isLeft, lx, ly, w });
   });
 
-  const rowGap = window.innerHeight <= 560 ? 22 : 25;
+  const rowGap = window.innerHeight <= 560 ? 20 : 25;
   ['left', 'right'].forEach((side) => {
     const arr = visibleItems.filter((v) => (v.isLeft ? 'left' : 'right') === side).sort((a, b) => a.ly - b.ly);
+    const sideMaxBot = side === 'left' && zoomRect && zoomRect.top > minTop + 80
+      ? Math.min(maxBot, zoomRect.top - 16)
+      : maxBot;
     for (let i = 1; i < arr.length; i++) {
       if (arr[i].ly < arr[i - 1].ly + rowGap) {
-        arr[i].ly = Math.min(maxBot, arr[i - 1].ly + rowGap);
+        arr[i].ly = Math.min(sideMaxBot, arr[i - 1].ly + rowGap);
       }
     }
-    // Reverse pass so items pushed into maxBot stack upward cleanly without piling on top of each other
+    // Reverse pass so items pushed into sideMaxBot stack upward cleanly without piling on top of each other
     for (let i = arr.length - 2; i >= 0; i--) {
       if (arr[i].ly > arr[i + 1].ly - rowGap) {
         arr[i].ly = Math.max(minTop, arr[i + 1].ly - rowGap);

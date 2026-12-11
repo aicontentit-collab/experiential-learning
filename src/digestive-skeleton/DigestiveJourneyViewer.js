@@ -533,14 +533,32 @@ export class DigestiveJourneyViewer {
   }
 
   setStage(stageDef) {
+    const isFirstStage = !this._stageInitialized;
+    this._stageInitialized = true;
+    this.currentStageDef = stageDef;
     this.stageId = stageDef.id;
     this.stageTime = 0;
     const v = stageDef.focusView;
-    const portraitZoomOut = this.width <= 700 ? 1.24 : 1.0;
+    const isPortrait = this.width <= 700;
+    const isCompactLandscape = !isPortrait && this.height <= 560;
+    const zoomMult = isPortrait
+      ? (stageDef.id === 'overview' ? 2.55 : 1.78)
+      : isCompactLandscape && stageDef.id === 'overview'
+        ? 1.24
+        : 1.0;
     this.targetYaw = v.yaw;
     this.targetPitch = v.pitch;
-    this.targetDistance = v.dist * portraitZoomOut;
+    this.targetDistance = v.dist * zoomMult;
     this.targetPivot.set(...v.pivot);
+    if (isPortrait && stageDef.id === 'overview') {
+      this.targetPivot.y = -0.04;
+    }
+    if (isFirstStage) {
+      this.yaw = this.targetYaw;
+      this.pitch = this.targetPitch;
+      this.distance = this.targetDistance;
+      this.pivot.copy(this.targetPivot);
+    }
 
     this._syncStageFxVisibility();
     this._applyStageOrganOpacity();
@@ -663,7 +681,7 @@ export class DigestiveJourneyViewer {
   }
 
   zoom(factor) {
-    this.targetDistance = THREE.MathUtils.clamp(this.targetDistance * factor, 0.22, 2.2);
+    this.targetDistance = THREE.MathUtils.clamp(this.targetDistance * factor, 0.22, 3.6);
   }
 
   _bindEvents() {
@@ -697,7 +715,7 @@ export class DigestiveJourneyViewer {
       'wheel',
       (e) => {
         e.preventDefault();
-        this.targetDistance = THREE.MathUtils.clamp(this.targetDistance * (1 + e.deltaY * 0.0012), 0.22, 2.2);
+        this.targetDistance = THREE.MathUtils.clamp(this.targetDistance * (1 + e.deltaY * 0.0012), 0.22, 3.6);
       },
       { passive: false }
     );
@@ -707,11 +725,17 @@ export class DigestiveJourneyViewer {
 
   _updateCameraOffset() {
     if (this.width > 700) {
-      const panelW = this.height <= 560 ? Math.min(335, this.width * 0.43) : Math.min(410, this.width * 0.44);
-      this.camera.setViewOffset(this.width, this.height, panelW * 0.5, 0, this.width, this.height);
+      const isCompactLandscape = this.height <= 560;
+      const panelW = isCompactLandscape ? Math.min(335, this.width * 0.43) : Math.min(410, this.width * 0.44);
+      const offsetY = isCompactLandscape ? -22 : 0;
+      this.camera.setViewOffset(this.width, this.height, panelW * 0.5, offsetY, this.width, this.height);
     } else {
-      const panelH = this.height * 0.44;
-      this.camera.setViewOffset(this.width, this.height, 0, -panelH * 0.48, this.width, this.height);
+      // Portrait stacked mode: journey card sits at bottom (~45%) and top bar (~72px) at top.
+      // Positive offsetY shifts frustum downward so the full skeleton & organs sit cleanly ABOVE the bottom panel.
+      const cardH = this.height * 0.45;
+      const topBarH = 72;
+      const offsetY = Math.max(80, (cardH - topBarH) * 0.52);
+      this.camera.setViewOffset(this.width, this.height, 0, offsetY, this.width, this.height);
     }
   }
 
@@ -722,6 +746,16 @@ export class DigestiveJourneyViewer {
     this._updateCameraOffset();
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(this.width, this.height);
+    if (this.currentStageDef) {
+      const isPortrait = this.width <= 700;
+      const isCompactLandscape = !isPortrait && this.height <= 560;
+      const zoomMult = isPortrait
+        ? (this.currentStageDef.id === 'overview' ? 2.55 : 1.78)
+        : isCompactLandscape && this.currentStageDef.id === 'overview'
+          ? 1.24
+          : 1.0;
+      this.targetDistance = this.currentStageDef.focusView.dist * zoomMult;
+    }
   }
 
   _updateStageAnimations(dt, elapsed) {
