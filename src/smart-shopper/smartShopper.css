@@ -944,7 +944,7 @@ body {
 .modal-card {
   width: 100%;
   max-width: 620px;
-  max-height: 88vh;
+  max-height: 92%;
   overflow-y: auto;
   background: var(--cream);
   border: 3px solid var(--forest);
@@ -954,6 +954,12 @@ body {
   flex-direction: column;
   gap: 12px;
   box-shadow: 0 24px 55px rgba(15, 23, 42, 0.3);
+}
+
+.levels-list-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .level-card {
@@ -981,21 +987,262 @@ body {
   display: none !important;
 }
 
-@media (max-width: 640px) {
-  .meals-columns,
-  .report-grid {
-    grid-template-columns: 1fr;
+/* ==========================================================================
+   AUTO-LANDSCAPE MOBILE MODE & COMPACT MOBILE LANDSCAPE HUD (Smart Shopper)
+   ========================================================================== */
+@media (max-width: 920px) and (orientation: portrait) {
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    position: fixed;
+    inset: 0;
+    background: #223640;
   }
-  .report-stats-strip {
-    grid-template-columns: repeat(2, 1fr);
+
+  #shopper-app {
+    position: fixed;
+    top: 0;
+    left: 100vw;
+    width: 100dvh;
+    height: 100vw;
+    transform-origin: 0 0;
+    transform: rotate(90deg);
+    overflow: hidden;
   }
-  .report-hero {
+}
+
+@media ((max-width: 920px) and (orientation: portrait)), ((max-height: 560px) and (orientation: landscape)) {
+  .hud-shell {
+    padding: 6px 10px 7px;
+    gap: 5px;
+  }
+
+  .top-hud {
+    flex-wrap: nowrap;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .top-hud::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hud-left,
+  .hud-right {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .hud-pill {
+    padding: 4px 8px;
+    font-size: 10.5px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .stage-stepper {
+    padding: 2px 5px;
+    gap: 2px;
+  }
+
+  .step-dot {
+    padding: 3px 6px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .budget-pill {
+    min-width: 118px;
+    padding: 3px 8px;
+    gap: 2px;
+    border-radius: 10px;
+  }
+
+  .budget-text {
+    font-size: 9.5px;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .budget-bar-track {
+    height: 4px;
+  }
+
+  .drag-tip-pill {
+    display: none;
+  }
+
+  .shop-drawer {
+    width: min(335px, 47%);
+    border-radius: 14px;
+  }
+
+  .drawer-header {
+    padding: 7px 11px;
+  }
+
+  .drawer-header h2 {
+    font-size: 13.5px;
+  }
+
+  .drawer-scroll {
+    padding: 8px 10px;
+    gap: 7px;
+  }
+
+  .food-card {
+    padding: 8px 10px;
+    gap: 5px;
+    border-radius: 11px;
+  }
+
+  .food-emoji {
+    font-size: 19px;
+  }
+
+  .food-actions {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .compare-btn {
+    padding: 4px 8px;
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+
+  .qty-btn {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+
+  .qty-btn.primary {
+    padding: 0 9px;
+    height: 24px;
+    line-height: 22px;
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+
+  .bottom-dock-bar {
+    padding: 5px 8px;
+    border-radius: 12px;
+    gap: 6px;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .aisle-chips {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .aisle-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .aisle-chip {
+    padding: 4px 7px;
+    font-size: 10px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  #btn-go-meals {
+    padding: 5px 10px;
+    font-size: 10.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .modal-backdrop {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 6px 10px;
+  }
+
+  .modal-card {
+    max-width: min(680px, 96%);
+    max-height: 94%;
+    padding: 10px 14px;
+    gap: 8px;
+    border-radius: 15px;
+    border-width: 2px;
+  }
+
+  .modal-card h1 {
+    font-size: 17px !important;
+    line-height: 1.15;
+    margin: 0;
+  }
+
+  .modal-card p {
+    font-size: 10.5px !important;
+    line-height: 1.25;
+    margin: 0;
+  }
+
+  .levels-list-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .level-card {
     flex-direction: column;
     align-items: flex-start;
+    padding: 7px 9px;
+    border-radius: 10px;
+    gap: 4px;
   }
+
+  .level-card strong {
+    font-size: 12px !important;
+    margin-top: 2px !important;
+    line-height: 1.2;
+  }
+
+  .level-card span {
+    font-size: 9.8px !important;
+    line-height: 1.2;
+  }
+
+  #btn-modal-start {
+    padding: 7px 15px !important;
+    font-size: 12px !important;
+  }
+
   .digest-panel {
-    width: 100%;
-    top: auto;
-    max-height: 55%;
+    width: min(330px, 46%);
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  .meals-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .report-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .report-stats-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
   }
 }

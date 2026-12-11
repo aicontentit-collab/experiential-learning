@@ -227,16 +227,21 @@ function updateCalloutPositions() {
   ensureCalloutElements(projected);
 
   const cardRect = journeyCard?.getBoundingClientRect();
-  const maxRight = cardRect && window.innerWidth > 700 ? cardRect.left - 12 : window.innerWidth - 12;
-  const minTop = 74;
-  const maxBot = window.innerHeight - 28;
+  const topBarRect = document.querySelector('.top-bar')?.getBoundingClientRect();
+  const zoomRect = document.querySelector('.zoom-float')?.getBoundingClientRect();
+  const isStacked = window.innerWidth <= 700;
+  const maxRight = !isStacked && cardRect ? cardRect.left - 12 : window.innerWidth - 10;
+  const minTop = (topBarRect ? topBarRect.bottom : 62) + 10;
+  const maxBot = isStacked && cardRect
+    ? Math.max(minTop + 36, cardRect.top - 12)
+    : window.innerHeight - 16;
   const freeCenterX = maxRight * 0.52;
 
   const visibleItems = [];
   projected.forEach((c) => {
     const dom = calloutDomMap.get(c.id);
     if (!dom) return;
-    if (!c.visible || c.sy < 50 || c.sy > window.innerHeight - 10) {
+    if (!c.visible || c.sy < minTop - 6 || c.sy > maxBot + 8) {
       dom.pill.classList.add('hidden');
       dom.line.style.display = 'none';
       dom.dot.style.display = 'none';
@@ -244,16 +249,30 @@ function updateCalloutPositions() {
     }
     const isLeft = c.sx <= freeCenterX;
     const w = dom.pill.offsetWidth || 84;
-    let lx = isLeft ? Math.max(w + 10, c.sx - 68) : Math.min(maxRight - w - 6, c.sx + 68);
+    let lx = isLeft ? Math.max(w + 8, c.sx - 56) : Math.min(maxRight - w - 6, c.sx + 56);
     if (isLeft && lx > maxRight - 10) lx = maxRight - 10;
-    visibleItems.push({ c, dom, isLeft, lx, ly: Math.min(maxBot, Math.max(minTop, c.sy)), w });
+    let ly = Math.min(maxBot, Math.max(minTop, c.sy));
+    // Avoid overlapping the +Zoom / -Zoom pills regardless of whether they sit top-left or bottom-left
+    if (zoomRect && isLeft && ly + 18 > zoomRect.top && ly - 18 < zoomRect.bottom && lx - w < zoomRect.right + 14) {
+      ly = zoomRect.top < minTop + 40
+        ? Math.min(maxBot, zoomRect.bottom + 22)
+        : Math.max(minTop, zoomRect.top - 22);
+    }
+    visibleItems.push({ c, dom, isLeft, lx, ly, w });
   });
 
+  const rowGap = window.innerHeight <= 560 ? 22 : 25;
   ['left', 'right'].forEach((side) => {
     const arr = visibleItems.filter((v) => (v.isLeft ? 'left' : 'right') === side).sort((a, b) => a.ly - b.ly);
     for (let i = 1; i < arr.length; i++) {
-      if (arr[i].ly < arr[i - 1].ly + 25) {
-        arr[i].ly = Math.min(maxBot, arr[i - 1].ly + 25);
+      if (arr[i].ly < arr[i - 1].ly + rowGap) {
+        arr[i].ly = Math.min(maxBot, arr[i - 1].ly + rowGap);
+      }
+    }
+    // Reverse pass so items pushed into maxBot stack upward cleanly without piling on top of each other
+    for (let i = arr.length - 2; i >= 0; i--) {
+      if (arr[i].ly > arr[i + 1].ly - rowGap) {
+        arr[i].ly = Math.max(minTop, arr[i + 1].ly - rowGap);
       }
     }
   });

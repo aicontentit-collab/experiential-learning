@@ -108,6 +108,7 @@ export default function App() {
         sceneRef.current.focusCamera(part.cameraPos, part.cameraTarget);
       }
 
+      setMobileMenuOpen(false);
       if (voiceRef.current) {
         triggerSpeech(`${part.spokenName}. ${part.description}`, part.descAudioUrl);
       }
@@ -136,6 +137,7 @@ export default function App() {
       return prevAnim;
     });
 
+    setMobileMenuOpen(false);
     if (sceneRef.current) {
       sceneRef.current.setState({
         viewMode: modeId,

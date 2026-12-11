@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { getCanvasNDC, getLogicalPointerPos, isPortraitAutoRotated } from '../../utils/mobileOrientation.js';
 import { buildEnvironment } from './buildEnvironment';
 import { buildPlant } from './buildPlant';
 import { createAnimationEffects } from './animations';
@@ -30,6 +31,9 @@ export class PlantSceneManager {
 
     this._initScene();
     this._bindEvents();
+    this._rotatedDragging = false;
+    this._rotatedLastPt = { x: 0, y: 0 };
+    requestAnimationFrame(() => this._onResize());
     this._animate();
   }
 
@@ -126,25 +130,53 @@ export class PlantSceneManager {
     };
 
     this._onPointerDown = (e) => {
-      this.pointerDownPos.x = e.clientX;
-      this.pointerDownPos.y = e.clientY;
+      const pt = getLogicalPointerPos(e, this.renderer.domElement);
+      this.pointerDownPos.x = pt.x;
+      this.pointerDownPos.y = pt.y;
+      if (isPortraitAutoRotated()) {
+        this.controls.enabled = false;
+        this._rotatedDragging = true;
+        this._rotatedLastPt = pt;
+        this.cameraGoal = null;
+      } else {
+        this.controls.enabled = true;
+      }
     };
 
     this._onPointerMove = (e) => {
-      const partId = this._hitTest(e.clientX, e.clientY);
+      const dom = this.renderer.domElement;
+      if (this._rotatedDragging && isPortraitAutoRotated()) {
+        const pt = getLogicalPointerPos(e, dom);
+        const dx = pt.x - this._rotatedLastPt.x;
+        const dy = pt.y - this._rotatedLastPt.y;
+        this._rotatedLastPt = pt;
+        const offset = this.camera.position.clone().sub(this.controls.target);
+        const sph = new THREE.Spherical().setFromVector3(offset);
+        sph.theta -= dx * 0.0075;
+        sph.phi = THREE.MathUtils.clamp(sph.phi - dy * 0.0055, this.controls.minPolarAngle, this.controls.maxPolarAngle);
+        offset.setFromSpherical(sph);
+        this.camera.position.copy(this.controls.target).add(offset);
+        this.camera.lookAt(this.controls.target);
+        return;
+      }
+      const partId = this._hitTest(e);
       if (partId !== this.state.hoveredPart) {
         this.state.hoveredPart = partId;
-        this.renderer.domElement.style.cursor = partId ? 'pointer' : 'grab';
+        dom.style.cursor = partId ? 'pointer' : 'grab';
         this.onPartHover(partId);
       }
     };
 
     this._onPointerUp = (e) => {
-      const dx = e.clientX - this.pointerDownPos.x;
-      const dy = e.clientY - this.pointerDownPos.y;
+      const dom = this.renderer.domElement;
+      this._rotatedDragging = false;
+      this.controls.enabled = !isPortraitAutoRotated();
+      const pt = getLogicalPointerPos(e, dom);
+      const dx = pt.x - this.pointerDownPos.x;
+      const dy = pt.y - this.pointerDownPos.y;
       // Treat as a tap/click only if pointer didn't drag to orbit
       if (Math.hypot(dx, dy) < 9) {
-        const partId = this._hitTest(e.clientX, e.clientY);
+        const partId = this._hitTest(e);
         if (partId) {
           this.onPartSelect(partId);
         }
@@ -152,16 +184,20 @@ export class PlantSceneManager {
     };
 
     window.addEventListener('resize', this._onResize);
+    this._resizeObserver = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => this._onResize())
+      : null;
+    this._resizeObserver?.observe(this.container);
     const dom = this.renderer.domElement;
     dom.addEventListener('pointerdown', this._onPointerDown);
     dom.addEventListener('pointermove', this._onPointerMove);
     dom.addEventListener('pointerup', this._onPointerUp);
   }
 
-  _hitTest(clientX, clientY) {
-    const rect = this.renderer.domElement.getBoundingClientRect();
-    this.pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-    this.pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  _hitTest(e) {
+    const ndc = getCanvasNDC(e, this.renderer.domElement);
+    this.pointerNDC.x = ndc.x;
+    this.pointerNDC.y = ndc.y;
 
     this.raycaster.setFromCamera(this.pointerNDC, this.camera);
     const visibleMeshes = this.plant.clickableMeshes.filter((m) => {
@@ -363,14 +399,18 @@ export class PlantSceneManager {
     const height = this.container.clientHeight;
     if (!width || !height) return;
 
-    // Safe central viewport bounds so labels never hide behind sidebar, header, or bottom dock
-    const isDesktop = width > 860;
-    const safeLeft = isDesktop ? 290 : 32;
-    const safeRight = width - 48;
-    const safeTop = 32;
-    const safeBottom = height - (this.state.activeAnimation ? 142 : 94);
+    // Safe central viewport bounds so labels never hide behind sidebar, header, camera controls, or bottom dock
+    const isDesktop = width > 860 && height > 560;
+    const isCompactLandscape = height <= 560;
+    const safeLeft = isDesktop ? 290 : 28;
+    const safeRight = isCompactLandscape ? width - 70 : width - 48;
+    const safeTop = isCompactLandscape ? 48 : 36;
+    const safeBottom = isCompactLandscape
+      ? height - (this.state.activeAnimation ? 92 : 58)
+      : height - (this.state.activeAnimation ? 142 : 94);
 
     const projected = {};
+    const visibleList = [];
     Object.values(PLANT_PARTS).forEach((part) => {
       const group = this.plant.partGroups[part.id];
       const isVisible = group && group.visible && (part.zone !== 'underground' || this.state.soilTransparent);
@@ -388,11 +428,26 @@ export class PlantSceneManager {
         return;
       }
 
-      const x = (this._projVec.x * 0.5 + 0.5) * width;
-      const y = (-this._projVec.y * 0.5 + 0.5) * height;
-      const inSafeBounds = x >= safeLeft && x <= safeRight && y >= safeTop && y <= safeBottom;
-      projected[part.id] = { visible: inSafeBounds, x, y };
+      const x = THREE.MathUtils.clamp((this._projVec.x * 0.5 + 0.5) * width, safeLeft + 36, safeRight - 36);
+      const y = THREE.MathUtils.clamp((-this._projVec.y * 0.5 + 0.5) * height, safeTop, safeBottom);
+      const entry = { id: part.id, visible: true, x, y };
+      projected[part.id] = entry;
+      visibleList.push(entry);
     });
+
+    // Simple 2D collision separation so neighboring 3D labels (e.g. Stem vs Seeds Inside Fruit) never overlap
+    const minYGap = isCompactLandscape ? 26 : 30;
+    const minXDist = isCompactLandscape ? 124 : 138;
+    visibleList.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < visibleList.length; i++) {
+      for (let j = 0; j < i; j++) {
+        const prev = visibleList[j];
+        const cur = visibleList[i];
+        if (Math.abs(cur.x - prev.x) < minXDist && Math.abs(cur.y - prev.y) < minYGap) {
+          cur.y = Math.min(safeBottom, prev.y + minYGap);
+        }
+      }
+    }
 
     this.onLabelsUpdate(projected);
   }
@@ -430,6 +485,7 @@ export class PlantSceneManager {
     this.disposed = true;
     if (this.rafId) cancelAnimationFrame(this.rafId);
     window.removeEventListener('resize', this._onResize);
+    this._resizeObserver?.disconnect();
     const dom = this.renderer.domElement;
     dom.removeEventListener('pointerdown', this._onPointerDown);
     dom.removeEventListener('pointermove', this._onPointerMove);

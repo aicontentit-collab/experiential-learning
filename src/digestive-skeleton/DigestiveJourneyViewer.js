@@ -536,9 +536,10 @@ export class DigestiveJourneyViewer {
     this.stageId = stageDef.id;
     this.stageTime = 0;
     const v = stageDef.focusView;
+    const portraitZoomOut = this.width <= 700 ? 1.24 : 1.0;
     this.targetYaw = v.yaw;
     this.targetPitch = v.pitch;
-    this.targetDistance = v.dist;
+    this.targetDistance = v.dist * portraitZoomOut;
     this.targetPivot.set(...v.pivot);
 
     this._syncStageFxVisibility();
@@ -706,11 +707,11 @@ export class DigestiveJourneyViewer {
 
   _updateCameraOffset() {
     if (this.width > 700) {
-      const panelW = Math.min(410, this.width * 0.44);
+      const panelW = this.height <= 560 ? Math.min(335, this.width * 0.43) : Math.min(410, this.width * 0.44);
       this.camera.setViewOffset(this.width, this.height, panelW * 0.5, 0, this.width, this.height);
     } else {
-      const panelH = this.height * 0.46;
-      this.camera.setViewOffset(this.width, this.height, 0, -panelH * 0.45, this.width, this.height);
+      const panelH = this.height * 0.44;
+      this.camera.setViewOffset(this.width, this.height, 0, -panelH * 0.48, this.width, this.height);
     }
   }
 

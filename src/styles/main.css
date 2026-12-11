@@ -2385,12 +2385,17 @@ input[type='range'] {
 
   /* Modals in compact landscape */
   .modal-backdrop {
-    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 6px 10px;
   }
 
   .modal-box {
     max-width: 520px;
-    max-height: 92%;
+    max-height: 94%;
     padding: 12px 15px;
     gap: 8px;
   }
@@ -3964,25 +3969,29 @@ input[type='range'] {
 /* Mobile Landscape & Compact Screen Adaptations */
 @media (max-width: 960px), (max-height: 540px) {
   .counter-pos-machine {
+    width: 78px;
+    bottom: 2.5%;
+    left: 57%;
+  }
+  .counter-pos-machine.pos-active {
     width: 108px;
     bottom: 13%;
-    left: 86.5%;
+    left: 85.5%;
   }
   .pos-station-label {
-    font-size: 7px;
-    padding: 1.5px 5px;
+    display: none;
   }
   .story-dialogue-bubble {
-    width: min(285px, 44vw);
+    width: min(255px, 38%);
     padding: 7px 10px;
   }
   .story-dialogue-bubble.customer-bubble {
     top: 13%;
-    left: 44%;
+    left: 65%;
   }
   .story-dialogue-bubble.shopkeeper-bubble {
-    top: 16%;
-    left: 74%;
+    top: 14%;
+    left: 72%;
   }
   .catalog-card-sub {
     display: none;
@@ -4070,10 +4079,12 @@ input[type='range'] {
     display: none;
   }
   .modal-box.wide-catalog-modal {
-    max-width: 96vw;
-    max-height: 94vh;
-    padding: 8px 12px;
-    gap: 6px;
+    width: min(760px, 95%);
+    max-width: 95%;
+    max-height: 92%;
+    overflow-y: auto;
+    padding: 7px 10px;
+    gap: 5px;
   }
   .catalog-two-cols {
     gap: 8px;
@@ -4110,7 +4121,9 @@ input[type='range'] {
     height: 22px;
   }
   .catalog-frame-name {
-    font-size: 9.5px;
+    font-size: 9px;
+    line-height: 1.15;
+    white-space: normal;
   }
   .catalog-price-tag {
     font-size: 9.5px;
@@ -4220,7 +4233,7 @@ input[type='range'] {
   }
   .modal-box.billing-receipt-modal {
     max-width: 780px;
-    max-height: 95vh;
+    max-height: 94%;
     padding: 8px 12px;
     gap: 5px;
   }
@@ -4278,13 +4291,5 @@ input[type='range'] {
   }
   .case-total-banner strong {
     font-size: 15px;
-  }
-}
-
-@media (max-width: 680px) and (orientation: portrait) {
-  .catalog-two-cols,
-  .focus-studio-grid,
-  .billing-receipt-grid {
-    grid-template-columns: 1fr;
   }
 }

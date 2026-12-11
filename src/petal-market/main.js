@@ -97,7 +97,6 @@ function renderHomeOrder() {
       <div style="display:flex; flex-direction:column; gap:12px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
           <span class="mission-chip">Mission ${state.roundNumber} · ${m.title}</span>
-          <button type="button" class="hud-pill" id="btn-replay-mom" style="padding:5px 11px; font-size:12px;">🔊 Hear Mom</button>
         </div>
 
         <div class="speech-bubble">“${m.momLine}”</div>
@@ -113,7 +112,7 @@ function renderHomeOrder() {
           </div>
         </div>
 
-        <p style="font-size:12.5px; color:#475569; font-weight:700;">💡 Tip: ${m.hint}</p>
+        <p class="mom-tip-line" style="font-size:12.5px; color:#475569; font-weight:700;">💡 Tip: ${m.hint}</p>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
           <button type="button" class="btn-primary" id="btn-go-shop">🚶 Walk to Petal Market →</button>
@@ -122,12 +121,6 @@ function renderHomeOrder() {
       </div>
     </section>
   `;
-
-  document.getElementById('btn-replay-mom').addEventListener('click', () => {
-    voiceManager.unlock();
-    soundFX.unlockAndStartMusic('shop');
-    playClip(m.voiceClip, m.momLine, 'Sia');
-  });
 
   document.getElementById('btn-go-shop').addEventListener('click', () => {
     voiceManager.unlock();
@@ -248,7 +241,7 @@ function renderShopPick() {
                   <span class="stall-name">${f.name}</span>
                   <span class="stall-sub">${f.hindiHint}</span>
                 </div>
-                <div class="stall-sub">${f.note}</div>
+                <div class="stall-sub note-line">${f.note}</div>
               </div>
               <div class="qty-controls">
                 <button type="button" class="qty-btn" data-sub="${f.id}" ${qty === 0 ? 'disabled' : ''}>−1</button>
@@ -673,8 +666,11 @@ document.getElementById('btn-voice').addEventListener('click', (e) => {
   state.voiceOn = !state.voiceOn;
   soundFX.setMuted(!state.voiceOn);
   voiceManager.setMuted(!state.voiceOn);
-  if (state.voiceOn) soundFX.unlockAndStartMusic('shop');
-  e.target.textContent = state.voiceOn ? '🔊 Voice: ON' : '🔇 Voice: OFF';
+  if (state.voiceOn) {
+    voiceManager.unlock();
+    soundFX.unlockAndStartMusic('shop');
+  }
+  e.target.textContent = state.voiceOn ? '🔊 Sound: ON' : '🔇 Muted';
 });
 
 document.getElementById('btn-reset').addEventListener('click', () => {
@@ -690,6 +686,25 @@ document.getElementById('btn-reset').addEventListener('click', () => {
   state.countedIndex = 0;
   state.score = 0;
   render();
+  playClip(state.mission.voiceClip, state.mission.momLine, 'Sia');
 });
 
 render();
+
+// Sound starts ON by default: play Mom's opening line immediately, and if initial ungestured autoplay
+// is blocked by the browser, unlock & speak naturally on the very first touch/click anywhere.
+let firstUnlockDone = false;
+const unlockFirstAudio = (e) => {
+  if (firstUnlockDone) return;
+  firstUnlockDone = true;
+  window.removeEventListener('pointerdown', unlockFirstAudio, true);
+  if (!state.voiceOn) return;
+  if (e?.target?.closest?.('#btn-voice')) return;
+  voiceManager.unlock();
+  soundFX.unlockAndStartMusic('shop');
+  if (state.phase === 'home_order' && !e?.target?.closest?.('#btn-go-shop')) {
+    playClip(state.mission.voiceClip, state.mission.momLine, 'Sia');
+  }
+};
+window.addEventListener('pointerdown', unlockFirstAudio, true);
+playClip(state.mission.voiceClip, state.mission.momLine, 'Sia');

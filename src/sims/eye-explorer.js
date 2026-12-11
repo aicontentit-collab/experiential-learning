@@ -120,7 +120,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.minDistance = 1.9;
-controls.maxDistance = 6.5;
+controls.maxDistance = 12.0;
 controls.target.copy(STAGES.explore.target);
 
 const eye3D = new EyeAnatomy3D();
@@ -368,9 +368,28 @@ function updateProjectedLabels() {
   const cx = (eyeCenter.x * 0.5 + 0.5) * w;
   const cy = (-eyeCenter.y * 0.5 + 0.5) * h;
 
+  const topRect = document.querySelector('.sim-top-bar')?.getBoundingClientRect();
+  const flowRect = document.querySelector('.flow-bar')?.getBoundingClientRect();
+  const sideRect = document.querySelector('.sim-side-panel')?.getBoundingClientRect();
+  const isNarrow = w <= 820;
+  const isCompactLandscape = h <= 560;
+  const isMobile = isNarrow || isCompactLandscape;
+
+  const minEdgeX = 8;
+  const maxEdgeX = isNarrow
+    ? w - 8
+    : sideRect
+      ? Math.max(160, sideRect.left - 10)
+      : w - 340;
+  const minY = (topRect ? topRect.bottom : 58) + 18;
+  const rawBottom = flowRect ? flowRect.top - 18 : h - 105;
+  const maxY = isNarrow && sideRect
+    ? Math.max(minY + 40, Math.min(rawBottom, sideRect.top - 18))
+    : Math.max(minY + 40, rawBottom);
+
   const liveAnchors = eye3D.getPartAnchors();
   const anchorById = Object.fromEntries(liveAnchors.map((a) => [a.id, a]));
-  const placedY = { left: [], right: [] };
+  const pending = { left: [], right: [] };
 
   labelNodes.forEach(({ anchor, pill, line, dot }) => {
     const live = anchorById[anchor.id];
@@ -386,9 +405,8 @@ function updateProjectedLabels() {
     dx /= dist;
     dy /= dist;
 
-    const isMobile = w <= 820;
-    const spreadX = isMobile ? 52 : 96;
-    const spreadY = isMobile ? 44 : 72;
+    const spreadX = isMobile ? 54 : 96;
+    const spreadY = isMobile ? 38 : 72;
 
     let lx = sx + dx * spreadX;
     let ly = sy + dy * spreadY;
@@ -400,27 +418,46 @@ function updateProjectedLabels() {
       else if (live.side === 'bottom') ly = Math.max(ly, cy + 165);
     }
 
-    const minX = isMobile ? 62 : 95;
-    const maxX = isMobile ? Math.max(minX + 20, w - 62) : Math.max(200, w - 360);
-    const minY = isMobile ? 96 : 92;
-    const maxY = isMobile ? Math.max(minY + 40, h - 255) : h - 105;
+    const halfW = (pill.offsetWidth || 84) * 0.5;
+    const halfH = (pill.offsetHeight || 22) * 0.5;
+    lx = THREE.MathUtils.clamp(lx, minEdgeX + halfW, Math.max(minEdgeX + halfW, maxEdgeX - halfW));
+    ly = THREE.MathUtils.clamp(ly, minY + halfH, Math.max(minY + halfH, maxY - halfH));
 
-    lx = THREE.MathUtils.clamp(lx, minX, maxX);
-    ly = THREE.MathUtils.clamp(ly, minY, maxY);
+    const sideKey = lx < cx ? 'left' : 'right';
+    pending[sideKey].push({ pill, line, dot, sx, sy, lx, ly, halfW, halfH });
+  });
 
-    const bucket = lx < cx ? placedY.left : placedY.right;
-    const minGap = isMobile ? 36 : 46;
-    for (const prevY of bucket) {
-      if (Math.abs(ly - prevY) < minGap) {
-        ly = prevY + (ly >= prevY ? minGap + 2 : -(minGap + 2));
-        ly = THREE.MathUtils.clamp(ly, minY, maxY);
+  ['left', 'right'].forEach((sideKey) => {
+    const arr = pending[sideKey].sort((a, b) => a.ly - b.ly);
+    for (let i = 1; i < arr.length; i++) {
+      const gap = arr[i - 1].halfH + arr[i].halfH + 8;
+      if (arr[i].ly < arr[i - 1].ly + gap) {
+        arr[i].ly = Math.min(maxY - arr[i].halfH, arr[i - 1].ly + gap);
       }
     }
-    bucket.push(ly);
+    for (let i = arr.length - 2; i >= 0; i--) {
+      const gap = arr[i].halfH + arr[i + 1].halfH + 8;
+      if (arr[i].ly > arr[i + 1].ly - gap) {
+        arr[i].ly = Math.max(minY + arr[i].halfH, arr[i + 1].ly - gap);
+      }
+    }
+  });
 
-    pill.style.left = `${lx}px`;
-    pill.style.top = `${ly}px`;
+  // Ensure no left pill overlaps horizontally with any right pill at similar vertical band
+  pending.left.forEach((lItem) => {
+    pending.right.forEach((rItem) => {
+      const vOverlap = Math.abs(lItem.ly - rItem.ly) < lItem.halfH + rItem.halfH + 6;
+      const hOverlap = lItem.lx + lItem.halfW + 6 > rItem.lx - rItem.halfW;
+      if (vOverlap && hOverlap) {
+        lItem.lx = Math.max(minEdgeX + lItem.halfW, lItem.lx - 18);
+        rItem.lx = Math.min(maxEdgeX - rItem.halfW, rItem.lx + 18);
+      }
+    });
+  });
 
+  [...pending.left, ...pending.right].forEach(({ pill, line, dot, sx, sy, lx, ly }) => {
+    pill.style.left = `${lx.toFixed(1)}px`;
+    pill.style.top = `${ly.toFixed(1)}px`;
     line.setAttribute('x1', sx.toFixed(1));
     line.setAttribute('y1', sy.toFixed(1));
     line.setAttribute('x2', lx.toFixed(1));
@@ -465,7 +502,7 @@ function setStage(stageKey) {
     if (!userTouchedLabels) labelsVisible = false;
   }
 
-  desiredCamPos.copy(cfg.cameraPos);
+  desiredCamPos.copy(getEffectiveCamPos(cfg.cameraPos));
   desiredTarget.copy(cfg.target);
   camLerpActive = true;
 
@@ -524,7 +561,7 @@ btnLabels.addEventListener('click', () => {
 
 document.getElementById('btn-reset').addEventListener('click', () => {
   const cfg = lensExploreOpen && currentStage === 'animate' ? LENS_EXPLORE_CAM : STAGES[currentStage];
-  desiredCamPos.copy(cfg.cameraPos);
+  desiredCamPos.copy(getEffectiveCamPos(cfg.cameraPos));
   desiredTarget.copy(cfg.target);
   camLerpActive = true;
   eye3D.highlightPart(null);
@@ -547,7 +584,7 @@ document.querySelectorAll('[data-cond]').forEach((btn) => {
     eye3D.setCustomerParams(cond);
     setInspector(cond.noteTitle, cond.noteBody);
 
-    desiredCamPos.copy(STAGES.animate.cameraPos);
+    desiredCamPos.copy(getEffectiveCamPos(STAGES.animate.cameraPos));
     desiredTarget.copy(STAGES.animate.target);
     camLerpActive = true;
     renderLensExplorerUI();
@@ -560,7 +597,7 @@ btnExploreLens.addEventListener('click', () => {
   lensExploreOpen = true;
   correctivePowerMag = cond.exactMag || 2.0;
 
-  desiredCamPos.copy(LENS_EXPLORE_CAM.cameraPos);
+  desiredCamPos.copy(getEffectiveCamPos(LENS_EXPLORE_CAM.cameraPos));
   desiredTarget.copy(LENS_EXPLORE_CAM.target);
   camLerpActive = true;
 
@@ -582,9 +619,22 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  const cfg = lensExploreOpen && currentStage === 'animate' ? LENS_EXPLORE_CAM : STAGES[currentStage];
+  if (cfg) {
+    desiredCamPos.copy(getEffectiveCamPos(cfg.cameraPos));
+    camLerpActive = true;
+  }
 });
 
 setStage('explore');
+camera.position.copy(desiredCamPos);
+
+function getEffectiveCamPos(baseVec) {
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  if (aspect >= 0.95) return baseVec.clone();
+  const mult = Math.min(2.6, 1.25 / Math.max(0.4, aspect));
+  return baseVec.clone().multiplyScalar(mult);
+}
 
 const clock = new THREE.Clock();
 function animate() {

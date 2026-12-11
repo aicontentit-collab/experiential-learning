@@ -14,6 +14,7 @@ import {
 } from './foodCatalog.js';
 import { Supermarket3D } from './Supermarket3D.js';
 import { soundFX } from '../utils/SoundFX.js';
+import { getLogicalPointerPos } from '../utils/mobileOrientation.js';
 
 const STORAGE_KEY = 'smart_food_shopper_progress_v1';
 
@@ -859,21 +860,23 @@ function openWelcomeModal() {
       </p>
     </div>
 
-    ${LEVELS.map((lvl, idx) => {
-      const unlocked = lvl.id <= state.progress.unlockedLevel;
-      const stars = state.progress.starsByLevel[lvl.id] || 0;
-      const starsStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
-      return `
-        <div class="level-card ${idx === state.levelIdx ? 'selected' : ''} ${unlocked ? '' : 'locked'}" data-pick-lvl="${idx}">
-          <div>
-            <span style="background:var(--forest);color:#fff;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;">Level ${lvl.id}</span>
-            <strong style="display:block; font-size:15px; margin-top:4px;">${lvl.name}</strong>
-            <span style="font-size:12px; color:var(--ink-muted);">${lvl.tagline} · ${unlocked ? starsStr : '🔒 Complete previous level'}</span>
+    <div class="levels-list-grid">
+      ${LEVELS.map((lvl, idx) => {
+        const unlocked = lvl.id <= state.progress.unlockedLevel;
+        const stars = state.progress.starsByLevel[lvl.id] || 0;
+        const starsStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+        return `
+          <div class="level-card ${idx === state.levelIdx ? 'selected' : ''} ${unlocked ? '' : 'locked'}" data-pick-lvl="${idx}">
+            <div>
+              <span style="background:var(--forest);color:#fff;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;">Level ${lvl.id}</span>
+              <strong style="display:block; font-size:15px; margin-top:4px;">${lvl.name}</strong>
+              <span style="font-size:12px; color:var(--ink-muted);">${lvl.tagline} · ${unlocked ? starsStr : '🔒 Complete previous level'}</span>
+            </div>
+            <strong style="font-size:18px; color:var(--coral);">₹${lvl.budget}</strong>
           </div>
-          <strong style="font-size:18px; color:var(--coral);">₹${lvl.budget}</strong>
-        </div>
-      `;
-    }).join('')}
+        `;
+      }).join('')}
+    </div>
 
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:4px;">
       <span style="background:var(--amber-soft); padding:6px 12px; border-radius:999px; font-size:12px; font-weight:800; color:#92400e;">
@@ -971,14 +974,16 @@ let downPt = { x: 0, y: 0 };
 
 canvas.addEventListener('pointerdown', (e) => {
   dragging = true;
-  lastPt = { x: e.clientX, y: e.clientY };
-  downPt = { x: e.clientX, y: e.clientY };
+  const pt = getLogicalPointerPos(e, canvas);
+  lastPt = pt;
+  downPt = pt;
 });
 
 window.addEventListener('pointermove', (e) => {
   if (!dragging) return;
-  world.setOrbitDrag(e.clientX - lastPt.x, e.clientY - lastPt.y);
-  lastPt = { x: e.clientX, y: e.clientY };
+  const pt = getLogicalPointerPos(e, canvas);
+  world.setOrbitDrag(pt.x - lastPt.x, pt.y - lastPt.y);
+  lastPt = pt;
 });
 
 canvas.addEventListener(
@@ -993,7 +998,8 @@ canvas.addEventListener(
 window.addEventListener('pointerup', (e) => {
   if (!dragging) return;
   dragging = false;
-  if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) <= 6) {
+  const pt = getLogicalPointerPos(e, canvas);
+  if (Math.hypot(pt.x - downPt.x, pt.y - downPt.y) <= 6) {
     if (state.stage === 'shop') {
       const pickedAisle = world.pickAisle(e.clientX, e.clientY);
       if (pickedAisle) {
@@ -1046,6 +1052,7 @@ document.getElementById('btn-sound').addEventListener('click', (e) => {
 });
 
 window.addEventListener('resize', () => world.resize());
+requestAnimationFrame(() => world.resize());
 
 let calloutEls = [];
 function buildDigestCalloutLabels() {

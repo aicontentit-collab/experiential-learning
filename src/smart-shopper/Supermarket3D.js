@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { AISLES, FOODS } from './foodCatalog.js';
 import { DigestiveAnatomy3D } from './DigestiveAnatomy3D.js';
+import { getCanvasNDC } from '../utils/mobileOrientation.js';
 
 function createTileFloorTexture() {
   const size = 512;
@@ -313,9 +314,11 @@ export function buildFoodMesh3D(food, scale = 1) {
 export class Supermarket3D {
   constructor(canvas) {
     this.canvas = canvas;
+    const initW = canvas.clientWidth || window.innerWidth;
+    const initH = canvas.clientHeight || window.innerHeight;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setSize(initW, initH, false);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -326,7 +329,7 @@ export class Supermarket3D {
     this.scene.background = new THREE.Color('#223640');
     this.scene.fog = new THREE.FogExp2('#223640', 0.015);
 
-    this.camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 80);
+    this.camera = new THREE.PerspectiveCamera(46, initW / Math.max(1, initH), 0.1, 80);
 
     // Smooth spherical 360-degree camera state
     this.orbitYaw = 0;
@@ -1278,11 +1281,8 @@ export class Supermarket3D {
 
   pickDigestiveOrgan(clientX, clientY) {
     if (this.stage !== 'digest' || !this.digestiveAnatomy) return null;
-    const rect = this.canvas.getBoundingClientRect();
-    const ndc = new THREE.Vector2(
-      ((clientX - rect.left) / rect.width) * 2 - 1,
-      -((clientY - rect.top) / rect.height) * 2 + 1
-    );
+    const c = getCanvasNDC({ clientX, clientY }, this.canvas);
+    const ndc = new THREE.Vector2(c.x, c.y);
     const ray = new THREE.Raycaster();
     ray.setFromCamera(ndc, this.camera);
     const hits = ray.intersectObjects(this.digestiveAnatomy.interactables, false);
@@ -1308,11 +1308,8 @@ export class Supermarket3D {
 
   pickAisle(clientX, clientY) {
     if (this.stage !== 'shop') return null;
-    const rect = this.canvas.getBoundingClientRect();
-    const ndc = new THREE.Vector2(
-      ((clientX - rect.left) / rect.width) * 2 - 1,
-      -((clientY - rect.top) / rect.height) * 2 + 1
-    );
+    const c = getCanvasNDC({ clientX, clientY }, this.canvas);
+    const ndc = new THREE.Vector2(c.x, c.y);
     const ray = new THREE.Raycaster();
     ray.setFromCamera(ndc, this.camera);
     const hits = ray.intersectObjects(this.aisleHitMeshes, true);
@@ -1330,9 +1327,11 @@ export class Supermarket3D {
   }
 
   resize() {
-    this.camera.aspect = window.innerWidth / window.innerHeight;
+    const w = this.canvas.clientWidth || window.innerWidth;
+    const h = this.canvas.clientHeight || window.innerHeight;
+    this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.setSize(w, h, false);
   }
 
   update(dt, elapsed) {
