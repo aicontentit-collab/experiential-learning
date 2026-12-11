@@ -182,7 +182,8 @@ function renderTable() {
         gameMeta.id !== 'plant-explorer' &&
         gameMeta.id !== 'digestive-explorer' &&
         gameMeta.id !== 'digestive-process' &&
-        gameMeta.id !== 'digestive-skeleton';
+        gameMeta.id !== 'digestive-skeleton' &&
+        gameMeta.id !== 'digestive-body';
       const profitVal = Number(row.netProfit || 0);
       const profitStr = hasProfit
         ? `${profitVal >= 0 ? '+' : '−'}₹${Math.abs(profitVal).toLocaleString('en-IN')}`
@@ -254,6 +255,7 @@ const PLACEHOLDERS_BY_GAME = {
   'digestive-explorer': 'e.g. Grade 6 Biology — 3D Human Digestive System Lab',
   'digestive-process': 'e.g. Grade 6 Biology — 3D Digestion System Complete Process',
   'digestive-skeleton': 'e.g. Grade 6 Biology — 3D Digestive System & Skeleton Atlas',
+  'digestive-body': 'e.g. Grade 6 Biology — 3D Human Body & Digestion Silhouette',
   'unit-economics': 'e.g. Entrepreneurship Club — Break-Even Lab'
 };
 

@@ -232,6 +232,36 @@ function digestiveSkeletonSVG() {
   `;
 }
 
+function digestiveBodySVG() {
+  return `
+    <svg class="light-thumb-svg" viewBox="0 0 360 190" aria-hidden="true">
+      <defs>
+        <radialGradient id="dbStudioBg" cx="48%" cy="46%" r="68%">
+          <stop offset="0%" stop-color="#e5ddd0"/>
+          <stop offset="65%" stop-color="#cec4b5"/>
+          <stop offset="100%" stop-color="#b8ac9b"/>
+        </radialGradient>
+      </defs>
+      <rect x="38" y="14" width="284" height="162" rx="16" fill="url(#dbStudioBg)" stroke="#cbbfa8" stroke-width="2"/>
+      <!-- Continuous Full Human Body Outline (Head -> Neck -> Shoulders -> Chest -> Belly -> Hips -> Legs & Arms) -->
+      <path d="M180,22 C170,22 167,33 173,41 L173,48 C154,51 143,58 140,74 L132,108 L139,110 L147,76 L151,106 L154,162 L171,162 L177,124 L183,124 L189,162 L206,162 L209,106 L213,76 L221,110 L228,108 L220,74 C217,58 206,51 187,48 L187,41 C193,33 190,22 180,22 Z"
+        fill="#f0d8c6" fill-opacity="0.34" stroke="#7c503a" stroke-width="2.1" stroke-linejoin="round"/>
+      <!-- Digestive Organs Inside Body Silhouette -->
+      <path d="M172,34 L180,38 L180,68" fill="none" stroke="#dc5b56" stroke-width="4" stroke-linecap="round"/>
+      <path d="M159,68 C159,61 177,62 181,70 C174,75 162,78 159,68 Z" fill="#992e27"/>
+      <ellipse cx="168" cy="76" rx="3.8" ry="2.5" fill="#16a34a"/>
+      <path d="M181,68 C192,65 199,74 195,83 C191,89 181,88 177,84" fill="#d95145" stroke="#fde047" stroke-width="1.2"/>
+      <path d="M163,112 L162,94 Q180,90 198,94 L197,111" fill="none" stroke="#a1402f" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M170,97 Q180,94 190,99 Q170,103 189,107 Q171,111 188,114" fill="none" stroke="#cf5645" stroke-width="3.8" stroke-linecap="round"/>
+      <!-- Labels -->
+      <rect x="46" y="34" width="70" height="17" rx="6" fill="#fffdf9" stroke="#cbbfa8" stroke-width="1.2"/>
+      <text x="81" y="45" text-anchor="middle" font-size="8" font-weight="900" fill="#0f766e">FULL BODY</text>
+      <rect x="242" y="128" width="72" height="17" rx="6" fill="#fffdf9" stroke="#cbbfa8" stroke-width="1.2"/>
+      <text x="278" y="139" text-anchor="middle" font-size="8" font-weight="900" fill="#1e293b">NO BONES</text>
+    </svg>
+  `;
+}
+
 function econLabSVG() {
   return `
     <svg class="light-thumb-svg" viewBox="0 0 360 190" aria-hidden="true">
@@ -468,6 +498,22 @@ const PORTAL_APPS = [
       'Explore the complete 3D human skeleton (cranium, hinged chewing jaw, ribcage, spine, pelvis & limbs) together with the 7-step digestive process and 13 labeled anatomical callouts on a bright studio backdrop.',
     outcomes: ['Full Skeleton + Organs', '7-Step Digestion', '13 Interactive Labels'],
     cta: 'Open Full Atlas →'
+  },
+  {
+    id: 'digestive-body',
+    title: '3D Human Body & Digestion — Full Silhouette',
+    href: '/sims/digestive-body.html',
+    category: 'sim3d',
+    categories: ['sim3d', 'nature'],
+    featured: false,
+    badge: '3D BODY • NO BONES',
+    subject: 'Biology • Human Body & Digestion',
+    thumbType: 'svg',
+    svgFn: digestiveBodySVG,
+    description:
+      'Explore a seamless, continuous full human body silhouette from face, neck, chest, belly, arms & hands down to hips, legs & feet — with zero bones and the complete 7-step digestion process inside.',
+    outcomes: ['Continuous Body Outline', 'Head-to-Foot Silhouette', '7-Step Digestion Inside'],
+    cta: 'Open Full Body 3D →'
   },
   {
     id: 'unit-economics',

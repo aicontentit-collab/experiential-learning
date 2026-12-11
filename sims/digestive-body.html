@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <title>3D Human Body &amp; Digestion — Continuous Body Outline</title>
+    <meta
+      name="description"
+      content="Explore the complete human body silhouette — head, face, neck, chest, belly, arms, hands, hips, legs, and feet — with bone-free translucent outer contours revealing the full 7-step digestion process inside."
+    />
+    <script>
+      if (location.hostname === 'play-challenge-arena.vercel.app' || location.pathname.indexOf('/s/') === 0) {
+        document.documentElement.classList.add('locked-session');
+      }
+    </script>
+    <style>html.locked-session .portal-back-btn { display: none !important; }</style>
+  </head>
+  <body>
+    <div id="digest-app">
+      <div id="digest-stage" aria-label="3D Human Body and Digestion"></div>
+      <svg id="callout-svg" class="callout-svg" aria-hidden="true"></svg>
+      <div id="callout-labels" class="callout-labels"></div>
+
+      <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-card">
+          <div style="font-size:28px;">🧍</div>
+          <p id="loading-text" style="font-weight:800; margin-top:6px;">Building 3D Human Body &amp; Digestion...</p>
+          <div class="progress-track"><div id="loading-fill" class="progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-shell">
+        <header class="top-bar">
+          <div class="bar-group">
+            <a class="hud-pill portal-back-btn" href="/">← Portal</a>
+            <div class="hud-pill active">🧍 3D Human Body &amp; Digestion</div>
+            <button class="hud-pill" id="btn-overview" type="button">👁️ Full Body</button>
+          </div>
+          <div class="bar-group">
+            <button class="hud-pill active" id="btn-toggle-labels" type="button">🏷️ Hide Labels</button>
+            <button class="hud-pill active" id="btn-toggle-body" type="button">🧍 Body Outline: ON</button>
+          </div>
+        </header>
+
+        <div class="workspace-row">
+          <aside class="journey-card" id="journey-card"></aside>
+          <div class="zoom-float">
+            <button class="hud-pill" id="btn-zoom-in" type="button" title="Zoom In">＋ Zoom</button>
+            <button class="hud-pill" id="btn-zoom-out" type="button" title="Zoom Out">－ Zoom</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/digestive-body/main.js"></script>
+  </body>
+</html>

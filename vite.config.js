@@ -18,6 +18,7 @@ export default defineConfig({
         digestiveExplorer: resolve(import.meta.dirname, 'sims/digestive-explorer.html'),
         digestiveProcess: resolve(import.meta.dirname, 'sims/digestive-process.html'),
         digestiveSkeleton: resolve(import.meta.dirname, 'sims/digestive-skeleton.html'),
+        digestiveBody: resolve(import.meta.dirname, 'sims/digestive-body.html'),
         unitEconomics: resolve(import.meta.dirname, 'sims/unit-economics.html')
       }
     }
