@@ -38,18 +38,18 @@ const PORTAL_APPS = [
   },
   {
     id: 'real-botany-lab',
-    title: 'Real Botanist Lab — Photo Plant Cycle & Petal Counter',
+    title: 'Real Botanist Lab — Photo Plant Cycle & Counter (1–30)',
     href: '/games/real-botany-lab.html',
     category: 'game',
-    categories: ['game', 'nature'],
+    categories: ['game', 'nature', 'maths'],
     featured: false,
-    badge: 'REAL PHOTO LAB • GRADES 1–5',
-    subject: 'Biology + Maths • Macro Plant Science',
+    badge: 'REAL PHOTO GAME • GRADES 1–2',
+    subject: 'Nature + Counting (1–30)',
     coverUrl: '/assets/covers/real-botany-lab.jpg',
     description:
-      'Explore realistic macro photographs of every growth stage from seed to fruit! Auto-zoom onto living plant parts, inspect leaf veins & pollen, and tap directly onto real petals, leaves, roots, sepals & seeds to count them.',
-    outcomes: ['Real Macro Photography', 'Auto-Zoom Focus', 'Petal & Seed Counting'],
-    cta: 'Play Photo Plant Lab →'
+      'Plant seeds, watch your baby sprout and green leaves grow in real garden photos, then tap to count 5 blooming flowers, 20 leaves across all flowers, and 30 colorful petals out loud!',
+    outcomes: ['Grow 5 Real Flowers', 'Count 20 Leaves', 'Count Petals 1–30'],
+    cta: 'Play Photo Plant Game →'
   },
   {
     id: 'petal-market',
