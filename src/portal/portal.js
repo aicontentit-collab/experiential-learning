@@ -37,6 +37,21 @@ const PORTAL_APPS = [
     cta: 'Play Garden Game →'
   },
   {
+    id: 'real-botany-lab',
+    title: 'Real Botanist Lab — Photo Plant Cycle & Petal Counter',
+    href: '/games/real-botany-lab.html',
+    category: 'game',
+    categories: ['game', 'nature'],
+    featured: false,
+    badge: 'REAL PHOTO LAB • GRADES 1–5',
+    subject: 'Biology + Maths • Macro Plant Science',
+    coverUrl: '/assets/covers/real-botany-lab.jpg',
+    description:
+      'Explore realistic macro photographs of every growth stage from seed to fruit! Auto-zoom onto living plant parts, inspect leaf veins & pollen, and tap directly onto real petals, leaves, roots, sepals & seeds to count them.',
+    outcomes: ['Real Macro Photography', 'Auto-Zoom Focus', 'Petal & Seed Counting'],
+    cta: 'Play Photo Plant Lab →'
+  },
+  {
     id: 'smart-food-shopper',
     title: 'The Smart Food Shopper — Supermarket Adventure',
     href: '/games/smart-food-shopper.html',

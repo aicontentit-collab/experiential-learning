@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <title>Real Botanist Lab — Photo Plant Life Cycle &amp; Petal Counter</title>
+    <meta
+      name="description"
+      content="Explore realistic macro photography of every plant growth stage with automatic focus zoom and interactive petal, leaf, root, sepal, and seed counting!"
+    />
+    <script>
+      if (location.hostname === 'play-challenge-arena.vercel.app' || location.pathname.indexOf('/s/') === 0) {
+        document.documentElement.classList.add('locked-session');
+      }
+    </script>
+    <style>html.locked-session #btn-back-portal { display: none !important; }</style>
+  </head>
+  <body>
+    <div id="botany-app">
+      <!-- Top HUD Bar -->
+      <header class="lab-top-bar">
+        <div class="bar-group">
+          <a class="hud-pill back-pill" href="/" id="btn-back-portal">← Portal</a>
+          <div class="hud-pill title-pill">📸 Real Botanist Lab</div>
+          <div class="hud-pill stage-counter-pill" id="hud-progress-pill">Stage 1 / 7 · Score: 0</div>
+        </div>
+
+        <div class="bar-group">
+          <button class="hud-pill" id="btn-hint-rings" type="button" title="Show gentle tap targets">💡 Hints: ON</button>
+          <button class="hud-pill" id="btn-sound" type="button" title="Toggle Sound">🔊 Sound</button>
+          <button class="hud-pill danger-pill" id="btn-reset" type="button" title="Restart Lab">↺ Restart</button>
+        </div>
+      </header>
+
+      <!-- Main Workspace: Realistic Photo Stage + Interactive Sidebar -->
+      <main class="lab-workspace">
+        <section class="viewport-shell" aria-label="Realistic Botanical Macro Camera Stage">
+          <!-- Stage Selector Strip -->
+          <nav class="stage-strip" id="stage-strip" aria-label="Plant Life Cycle Stages"></nav>
+
+          <!-- Macro Photography Viewport with Hardware Pan & Zoom -->
+          <div class="camera-frame" id="camera-frame">
+            <div class="camera-pan-zoom" id="camera-pan-zoom">
+              <img
+                id="specimen-photo"
+                class="specimen-photo"
+                alt="Realistic botanical macro specimen"
+                draggable="false"
+              />
+              <!-- Interactive Optical Overlay (Counting Badges & Active Zone Callouts) -->
+              <div class="optical-layer" id="optical-layer"></div>
+            </div>
+
+            <!-- Optical Macro Lens HUD -->
+            <div class="lens-badge" id="lens-badge">🔭 ×1.0 Full View</div>
+            <div class="zoom-controls">
+              <button class="lens-btn" id="btn-refocus" type="button" title="Auto-Zoom to Current Part">🎯 Auto-Zoom</button>
+              <button class="lens-btn" id="btn-zoom-in" type="button" title="Zoom In">＋</button>
+              <button class="lens-btn" id="btn-zoom-out" type="button" title="Zoom Out">－</button>
+              <button class="lens-btn" id="btn-zoom-reset" type="button" title="Full Photo">⟲ Fit</button>
+            </div>
+
+            <!-- Floating Prompt Banner -->
+            <div class="photo-banner" id="photo-banner">
+              <span id="banner-icon">🌱</span>
+              <span id="banner-text">Click each photographed part to inspect &amp; count!</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Interactive Control & Counting Card -->
+        <aside class="lab-sidebar" id="lab-sidebar"></aside>
+      </main>
+
+      <!-- Completion / Welcome Modal -->
+      <div class="lab-modal-backdrop" id="lab-modal-backdrop">
+        <div class="lab-modal" id="lab-modal-box" role="dialog" aria-modal="true"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/real-botany-lab/main.js"></script>
+  </body>
+</html>

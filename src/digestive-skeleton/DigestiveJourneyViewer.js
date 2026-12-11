@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createStudioEnvironment } from '../three/StudioEnvironment.js';
+import { createFoodMeshModels } from '../digestive-process/foodMeshModels.js';
 import {
   ESOPHAGUS_CENTERLINE,
   FOOD_OPTIONS,
@@ -155,20 +156,27 @@ export class DigestiveJourneyViewer {
   }
 
   _buildStageFxPools() {
-    // 1. Mouth: food bite + 14 crumbling particles + 16 amylase saliva drops
+    // 1. Mouth: 5 distinct 3D food models + 16 matching crumbling particles + 16 amylase saliva drops
     this.fxMouth = new THREE.Group();
-    this.mouthBite = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.011, 0),
-      new THREE.MeshStandardMaterial({ color: this.food.biteColor, roughness: 0.45 })
-    );
+    this.mouthFoodHolder = new THREE.Group();
+    this.foodModels = createFoodMeshModels();
+    Object.entries(this.foodModels).forEach(([id, group]) => {
+      group.visible = id === this.food.id;
+      this.mouthFoodHolder.add(group);
+    });
+    this.fxMouth.add(this.mouthFoodHolder);
+
     this.mouthCrumbs = [];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 16; i++) {
       const m = new THREE.Mesh(
-        new THREE.SphereGeometry(0.0028, 8, 8),
-        new THREE.MeshStandardMaterial({ color: this.food.crumbColor, roughness: 0.5 })
+        new THREE.DodecahedronGeometry(0.0027, 0),
+        new THREE.MeshStandardMaterial({
+          color: i % 2 === 0 ? this.food.crumbColor : this.food.biteColor,
+          roughness: 0.5
+        })
       );
       this.fxMouth.add(m);
-      this.mouthCrumbs.push({ mesh: m, seed: i * 1.37 });
+      this.mouthCrumbs.push({ mesh: m, seed: i * 1.37, alt: i % 2 === 1 });
     }
     this.salivaDrops = [];
     for (let i = 0; i < 16; i++) {
@@ -179,7 +187,6 @@ export class DigestiveJourneyViewer {
       this.fxMouth.add(s);
       this.salivaDrops.push({ mesh: s, side: i % 2 === 0 ? 1 : -1, sub: i % 4 >= 2, phase: (i / 16) % 1 });
     }
-    this.fxMouth.add(this.mouthBite);
 
     // 2. Esophagus: STRICTLY lumen-sized bolus (rx <= 0.0040, rz <= 0.0029) + peristaltic squeeze ring!
     this.fxEsophagus = new THREE.Group();
@@ -508,8 +515,20 @@ export class DigestiveJourneyViewer {
 
   setFood(foodObj) {
     this.food = foodObj || FOOD_OPTIONS[0];
-    this.mouthBite?.material.color.set(this.food.biteColor);
-    this.mouthCrumbs.forEach((c) => c.mesh.material.color.set(this.food.crumbColor));
+    if (this.foodModels) {
+      Object.entries(this.foodModels).forEach(([id, grp]) => {
+        grp.visible = id === this.food.id;
+      });
+    }
+    if (this.stageId === 'mouth') {
+      this.stageTime = 0;
+    }
+    this.mouthCrumbs.forEach((c) =>
+      c.mesh.material.color.set(c.alt ? this.food.biteColor : this.food.crumbColor)
+    );
+    this.esoBolus?.material.color.set(this.food.biteColor);
+    this.esoBolus?.material.emissive.set(this.food.biteColor);
+    this.stomachChunks.forEach((c) => c.mesh.material.color.set(this.food.biteColor));
     this.smallAbsorbOrbs.forEach((o) => o.mesh.material.color.set(this.food.nutrientColor));
   }
 
@@ -708,29 +727,69 @@ export class DigestiveJourneyViewer {
     this.stageTime += dt;
     const s = this.stageId;
 
-    // Gentle Jaw chewing only during Mouth stage (returns smoothly to closed in other stages)
-    if (this.jawPivotGroup) {
-      const targetJawRot = s === 'mouth' ? Math.max(0, Math.sin(elapsed * 4.6)) * 0.24 : 0;
-      this.jawPivotGroup.rotation.x += (targetJawRot - this.jawPivotGroup.rotation.x) * Math.min(1, dt * 10);
-    }
-
+    // Phase-synced Jaw chewing + Selected 3D Food entering the mouth (returns smoothly to closed in other stages)
+    let targetJawRot = 0;
     if (s === 'mouth') {
-      const p = (this.stageTime / 7.0) % 1;
-      const biteScale = Math.max(0.28, 1.0 - p * 0.72);
-      this.mouthBite.position.set(0, 0.323, 0.068);
-      this.mouthBite.scale.setScalar(biteScale);
-      this.mouthBite.rotation.y += dt * 1.6;
-
-      this.mouthCrumbs.forEach((c, i) => {
-        const spread = Math.sin(p * Math.PI) * 0.011;
-        const angle = c.seed + elapsed * 2.2;
-        c.mesh.position.set(
-          Math.cos(angle) * spread * 0.85,
-          0.321 + Math.sin(elapsed * 4.6 + i) * 0.003,
-          0.066 + Math.sin(angle) * spread * 0.55
+      const p = (this.stageTime / 7.5) % 1;
+      if (p < 0.28) {
+        // Phase A: Selected food visibly glides from in front of skeleton face right into open jaw
+        const tIn = THREE.MathUtils.smoothstep(p / 0.28, 0, 1);
+        targetJawRot = THREE.MathUtils.lerp(0.08, 0.34, Math.sin(tIn * Math.PI * 0.65));
+        this.mouthFoodHolder.visible = true;
+        this.mouthFoodHolder.position.set(
+          0.0,
+          THREE.MathUtils.lerp(0.308, 0.321, tIn) + Math.sin(tIn * Math.PI) * 0.008,
+          THREE.MathUtils.lerp(0.145, 0.072, tIn)
         );
-        c.mesh.scale.setScalar(0.45 + p * 0.75);
-      });
+        this.mouthFoodHolder.rotation.set(0.15 * (1 - tIn), elapsed * 0.85, 0.1 * Math.sin(tIn * Math.PI));
+        this.mouthFoodHolder.scale.setScalar(1.0);
+        this.mouthCrumbs.forEach((c) => {
+          c.mesh.visible = false;
+        });
+      } else if (p < 0.88) {
+        // Phase B: Hinged jaw chomps rhythmically while food shrinks into crumbs + saliva drops
+        const chewP = (p - 0.28) / 0.60;
+        const chomp = 0.5 - 0.5 * Math.cos(chewP * Math.PI * 10);
+        targetJawRot = 0.03 + chomp * 0.24;
+
+        const foodShrink = Math.max(0.16, 1.0 - chewP * 0.84);
+        this.mouthFoodHolder.visible = true;
+        this.mouthFoodHolder.position.set(0.0, 0.321 - chomp * 0.002, 0.068);
+        this.mouthFoodHolder.rotation.y += dt * 1.4;
+        this.mouthFoodHolder.scale.set(
+          foodShrink * (1 + chomp * 0.12),
+          foodShrink * Math.max(0.45, 1 - chomp * 0.36),
+          foodShrink
+        );
+
+        this.mouthCrumbs.forEach((c, i) => {
+          c.mesh.visible = true;
+          const spread = Math.sin(chewP * Math.PI) * 0.012;
+          const angle = c.seed + elapsed * 2.4;
+          c.mesh.position.set(
+            Math.cos(angle) * spread * 0.88,
+            0.321 + Math.sin(elapsed * 5.2 + i) * 0.003,
+            0.065 + Math.sin(angle) * spread * 0.58
+          );
+          c.mesh.scale.setScalar(0.35 + chewP * 0.9);
+        });
+      } else {
+        // Phase C: Moistened bolus moves back toward pharynx ready for next bite
+        const swallowP = (p - 0.88) / 0.12;
+        targetJawRot = THREE.MathUtils.lerp(0.12, 0.02, swallowP);
+        this.mouthFoodHolder.visible = false;
+        this.mouthCrumbs.forEach((c, i) => {
+          c.mesh.visible = true;
+          const angle = c.seed + elapsed * 2.0;
+          const r = (1 - swallowP) * 0.006;
+          c.mesh.position.set(
+            Math.cos(angle) * r,
+            THREE.MathUtils.lerp(0.321, 0.308, swallowP),
+            THREE.MathUtils.lerp(0.064, 0.034, swallowP) + Math.sin(angle) * r * 0.5
+          );
+          c.mesh.scale.setScalar(Math.max(0.2, 1.0 - swallowP * 0.8));
+        });
+      }
 
       this.salivaDrops.forEach((d) => {
         const t = (d.phase + elapsed * 0.55) % 1;
@@ -740,7 +799,11 @@ export class DigestiveJourneyViewer {
         const end = new THREE.Vector3(d.side * 0.004, 0.322, 0.066);
         d.mesh.position.lerpVectors(start, end, t);
       });
-    } else if (s === 'esophagus') {
+    }
+    if (this.jawPivotGroup) {
+      this.jawPivotGroup.rotation.x += (targetJawRot - this.jawPivotGroup.rotation.x) * Math.min(1, dt * 14);
+    }
+    if (s === 'esophagus') {
       const t = (this.stageTime / 8.5) % 1;
       const pos = this.esophagusCurve.getPointAt(t);
       this.esoBolus.position.copy(pos);
