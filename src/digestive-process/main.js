@@ -137,8 +137,12 @@ function renderPanel() {
     btn.addEventListener('click', () => {
       state.foodId = btn.dataset.food;
       viewer.setFood(getFood());
-      if (state.stageIdx === 0) goToStage(1);
-      else renderPanel();
+      if (state.stageIdx === 0) {
+        goToStage(1);
+      } else {
+        viewer.replayStage?.();
+        renderPanel();
+      }
     });
   });
 

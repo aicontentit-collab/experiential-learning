@@ -145,13 +145,13 @@ export const DIGESTION_STAGES = [
     shortTitle: '1. Mouth & Saliva',
     title: 'Chewing & Salivary Enzyme Mixing',
     organTag: 'Stage 1 · Oral Cavity & Salivary Glands',
-    focusView: { yaw: 0.42, pitch: 0.06, dist: 0.31, pivot: [0, 0.325, 0.055] },
+    focusView: { yaw: 0.50, pitch: 0.05, dist: 0.29, pivot: [0.0, 0.320, 0.075] },
     legend: [
-      { color: '#fde68a', label: 'Crushed Food Particles' },
-      { color: '#38bdf8', label: 'Saliva & Amylase Drops' },
-      { color: '#f4978e', label: 'Parotid & Submandibular Glands' }
+      { color: '#fde68a', label: 'Selected Food & Crushed Bits' },
+      { color: '#0284c7', label: 'Saliva & Amylase Drops' },
+      { color: '#f4978e', label: 'Teeth, Tongue & Salivary Glands' }
     ],
-    summary: 'Watch food crush into fine particles inside the oral cavity while salivary glands spray amylase-rich saliva to form a soft, wet bolus ready to swallow.'
+    summary: 'Watch your selected food enter the mouth as the lips and teeth open and chew it into fine particles while salivary glands spray amylase-rich saliva to form a soft bolus.'
   },
   {
     id: 'esophagus',
