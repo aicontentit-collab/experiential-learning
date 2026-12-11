@@ -249,8 +249,8 @@ export const ORGAN_CALLOUTS = [
   { id: 'stomach', label: 'Stomach', anchorL: [0.056, -0.024, 0.076], stageIds: ['overview', 'stomach'] },
   { id: 'duodenum', label: 'Duodenum', anchorL: [-0.052, -0.098, 0.052], stageIds: ['overview', 'liver', 'pancreas'] },
   { id: 'pancreas', label: 'Pancreas', anchorL: [0.018, -0.09, 0.054], stageIds: ['overview', 'pancreas'] },
-  { id: 'smallIntestine', label: 'Small Intestine', anchorL: [0.018, -0.192, 0.080], stageIds: ['overview', 'smallIntestine'] },
-  { id: 'largeIntestine', label: 'Large Intestine', anchorL: [0.088, -0.195, 0.045], stageIds: ['overview', 'largeIntestine'] },
+  { id: 'smallIntestine', label: 'Small Intestine', anchorL: [0.012, -0.185, 0.088], stageIds: ['overview', 'smallIntestine'] },
+  { id: 'largeIntestine', label: 'Large Intestine', anchorL: [-0.096, -0.180, 0.055], stageIds: ['overview', 'largeIntestine'] },
   { id: 'appendix', label: 'Appendix', anchorL: [-0.076, -0.265, 0.042], stageIds: ['overview', 'largeIntestine'] },
   { id: 'rectum', label: 'Rectum', anchorL: [0.0, -0.31, -0.012], stageIds: ['overview', 'largeIntestine'] }
 ];

@@ -664,23 +664,33 @@ export class DigestiveJourneyViewer {
       addOrgan('transverse', digGeos.dig_transverse_colon, '#b44a38');
       addOrgan('rectum', digGeos.dig_descending_sigmoid_rectum, '#9c3b2c');
 
-      // Snap Small & Large Intestine callout pins directly onto outer colon & central coil surfaces
+      // Snap Small & Large Intestine callout pins directly onto outer colon & central coil surface vertices
       this.calloutAnchors = ORGAN_CALLOUTS.map((c) => ({ ...c }));
-      const box = new THREE.Box3();
-      const setAnchorFromMesh = (id, mesh, rx, ry, rz) => {
-        if (!mesh) return;
-        box.setFromObject(mesh);
+      const vTmp = new THREE.Vector3();
+      const setSurfaceAnchor = (id, mesh, scoreFn) => {
         const entry = this.calloutAnchors.find((c) => c.id === id);
-        if (!entry) return;
-        entry.anchorL = [
-          THREE.MathUtils.lerp(box.min.x, box.max.x, rx),
-          THREE.MathUtils.lerp(box.min.y, box.max.y, ry),
-          THREE.MathUtils.lerp(box.min.z, box.max.z, rz)
-        ];
+        const pos = mesh?.geometry?.attributes?.position;
+        if (!mesh || !entry || !pos) return;
+        let bestScore = -Infinity;
+        let bestPt = null;
+        for (let i = 0; i < pos.count; i++) {
+          vTmp.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+          this.root.worldToLocal(vTmp);
+          const sc = scoreFn(vTmp.x, vTmp.y, vTmp.z);
+          if (sc > bestScore) {
+            bestScore = sc;
+            bestPt = [vTmp.x, vTmp.y, vTmp.z];
+          }
+        }
+        if (bestPt) entry.anchorL = bestPt;
       };
       this.root.updateMatrixWorld(true);
-      setAnchorFromMesh('smallIntestine', this.organRefs.jejunum?.mesh, 0.56, 0.48, 0.88);
-      setAnchorFromMesh('largeIntestine', this.organRefs.rectum?.mesh, 0.84, 0.58, 0.72);
+      setSurfaceAnchor('smallIntestine', this.organRefs.jejunum?.mesh, (x, y, z) =>
+        y >= -0.22 && y <= -0.15 ? z * 2.0 - Math.abs(x - 0.01) * 0.5 : z - 10
+      );
+      setSurfaceAnchor('largeIntestine', this.organRefs.cecum?.mesh, (x, y, z) =>
+        y >= -0.21 && y <= -0.145 ? -x * 1.4 + z * 1.0 : -x + z - 10
+      );
 
       this._applyStageOrganOpacity();
       this.onProgress?.({ percent: 100, text: 'Ready' });

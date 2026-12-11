@@ -227,28 +227,35 @@ export class DigestiveJourneyViewer {
       addOrganPart('largeIntestine', digGeos.dig_transverse_colon, '#cf755e');
       addOrganPart('largeIntestine', digGeos.dig_descending_sigmoid_rectum, '#bf654f');
 
-      // Snap Large Intestine & Small Intestine callout pins directly onto outer colon & central coil surfaces
+      // Snap Large Intestine & Small Intestine callout pins directly onto outer colon & central coil surface vertices
       this.calloutAnchors = ORGAN_CALLOUTS.map((c) => ({ ...c }));
-      const box = new THREE.Box3();
-      const setAnchorFromMesh = (id, mesh, rx, ry, rz) => {
-        if (!mesh) return;
-        box.setFromObject(mesh);
+      const vTmp = new THREE.Vector3();
+      const setSurfaceAnchor = (id, mesh, scoreFn) => {
         const entry = this.calloutAnchors.find((c) => c.id === id);
-        if (!entry) return;
-        // Convert world Box3 point back to modelGroup local coordinates
-        const pt = new THREE.Vector3(
-          THREE.MathUtils.lerp(box.min.x, box.max.x, rx),
-          THREE.MathUtils.lerp(box.min.y, box.max.y, ry),
-          THREE.MathUtils.lerp(box.min.z, box.max.z, rz)
-        );
-        this.modelGroup.worldToLocal(pt);
-        entry.anchorLocal = [pt.x, pt.y, pt.z];
+        const pos = mesh?.geometry?.attributes?.position;
+        if (!mesh || !entry || !pos) return;
+        let bestScore = -Infinity;
+        let bestPt = null;
+        for (let i = 0; i < pos.count; i++) {
+          vTmp.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+          this.modelGroup.worldToLocal(vTmp);
+          const sc = scoreFn(vTmp.x, vTmp.y, vTmp.z);
+          if (sc > bestScore) {
+            bestScore = sc;
+            bestPt = [vTmp.x, vTmp.y, vTmp.z];
+          }
+        }
+        if (bestPt) entry.anchorLocal = bestPt;
       };
       this.modelGroup.updateMatrixWorld(true);
       const smallMesh = this.partMeshes.smallIntestine[1]?.mesh; // jejunum central coil
       const largeCecumMesh = this.partMeshes.largeIntestine[0]?.mesh; // outer ascending colon on left
-      setAnchorFromMesh('smallIntestine', smallMesh, 0.56, 0.48, 0.88);
-      setAnchorFromMesh('largeIntestine', largeCecumMesh, 0.22, 0.56, 0.72);
+      setSurfaceAnchor('smallIntestine', smallMesh, (x, y, z) =>
+        y >= -0.22 && y <= -0.15 ? z * 2.0 - Math.abs(x - 0.01) * 0.5 : z - 10
+      );
+      setSurfaceAnchor('largeIntestine', largeCecumMesh, (x, y, z) =>
+        y >= -0.21 && y <= -0.145 ? -x * 1.4 + z * 1.0 : -x + z - 10
+      );
 
       this._applyFocusStyling();
       this.onProgress?.({ percent: 100, text: 'Ready' });
