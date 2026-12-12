@@ -347,6 +347,7 @@ body {
 .invite-game-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -385,6 +386,18 @@ body {
   background: #eff6ff;
   color: #1d4ed8;
   border-color: #bfdbfe;
+}
+
+.game-pill-badge.petal-market {
+  background: #fdf2f8;
+  color: #be185d;
+  border-color: #fbcfe8;
+}
+
+.game-pill-badge.real-botany-lab {
+  background: #ecfdf5;
+  color: #15803d;
+  border-color: #bbf7d0;
 }
 
 .game-pill-badge.all-portal {

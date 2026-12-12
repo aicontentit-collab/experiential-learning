@@ -249,6 +249,8 @@ const titleInputEl = document.getElementById('inp-invite-title');
 const PLACEHOLDERS_BY_GAME = {
   'eyewear-entrepreneur': 'e.g. Grade 7 Section A — Optic Emporium Challenge',
   'little-botanist-garden': 'e.g. Grade 2 Section A — Little Botanist Garden',
+  'real-botany-lab': 'e.g. Grade 1 Science — Real Botanist Lab Counting',
+  'petal-market': 'e.g. Grade 2 Maths — Petal Market Flower Shop',
   'smart-food-shopper': 'e.g. Grade 5 Nutrition — Smart Food Shopper Challenge',
   'eye-explorer': 'e.g. Grade 7 Biology — 3D Human Eye Exploration',
   'plant-explorer': 'e.g. Grade 2 Science — Plant Explorer 3D Discovery',

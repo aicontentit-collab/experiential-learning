@@ -16,6 +16,20 @@ export const GAME_CATALOG = {
     icon: '🌻',
     path: '/games/little-botanist-garden.html'
   },
+  'real-botany-lab': {
+    id: 'real-botany-lab',
+    title: 'Real Botanist Lab — Photo Plant Cycle & Counter (1–30)',
+    shortTitle: 'Real Botanist Lab',
+    icon: '📸',
+    path: '/games/real-botany-lab.html'
+  },
+  'petal-market': {
+    id: 'petal-market',
+    title: 'Petal Market — Flower Shop Maths & Counting',
+    shortTitle: 'Petal Market',
+    icon: '🌸',
+    path: '/games/petal-market.html'
+  },
   'smart-food-shopper': {
     id: 'smart-food-shopper',
     title: 'The Smart Food Shopper — Supermarket Adventure',
