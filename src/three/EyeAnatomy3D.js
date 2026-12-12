@@ -7,6 +7,8 @@ import {
 
 const CUT_PHI_START = Math.PI * 0.35;
 const CUT_PHI_LEN = Math.PI * 1.30;
+// Anatomically, the Fovea Centralis (sharpest vision) lies slightly superior to the Optic Nerve head (blind spot)
+const FOVEA_Y = 0.085;
 
 /**
  * Anatomically accurate 3D Human Eye built cleanly around the optical X-axis:
@@ -217,20 +219,20 @@ export class EyeAnatomy3D {
     this.parts.retina = this.retinaMesh;
     this.interactables.push(this.retinaMesh);
 
-    // Fovea / Macula focus reticle
+    // Fovea / Macula focus reticle (superior to Optic Nerve head)
     const foveaGeo = new THREE.RingGeometry(0.032, 0.095, 32);
     this.foveaMarker = new THREE.Mesh(foveaGeo, this.materials.foveaGlow);
-    this.foveaMarker.position.set(1.06, 0, 0);
+    this.foveaMarker.position.set(1.06, FOVEA_Y, 0);
     this.foveaMarker.rotation.y = -Math.PI / 2;
     this.axialGroup.add(this.foveaMarker);
 
-    // 5. Optic Nerve Stalk (CN II) exiting posteriorly
+    // 5. Optic Nerve Stalk (CN II) exiting inferior-posteriorly well below the Fovea convergence axis
     const nerveCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(1.06, -0.06, -0.18),
-      new THREE.Vector3(1.38, -0.10, -0.24),
-      new THREE.Vector3(1.80, -0.17, -0.32)
+      new THREE.Vector3(0.98, -0.27, -0.18),
+      new THREE.Vector3(1.34, -0.34, -0.24),
+      new THREE.Vector3(1.78, -0.43, -0.32)
     ]);
-    const nerveGeo = new THREE.TubeGeometry(nerveCurve, 22, 0.165, 18, false);
+    const nerveGeo = new THREE.TubeGeometry(nerveCurve, 22, 0.145, 18, false);
     this.opticNerveMesh = new THREE.Mesh(nerveGeo, this.materials.opticNerve);
     this.opticNerveMesh.userData = {
       partId: 'opticNerve',
@@ -530,7 +532,7 @@ export class EyeAnatomy3D {
       const dummyCurve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(-2.6, yOff, 0),
         new THREE.Vector3(-0.74, yOff * 0.72, 0),
-        new THREE.Vector3(1.06, 0, 0)
+        new THREE.Vector3(1.06, FOVEA_Y, 0)
       ]);
       const tubeGeo = new THREE.TubeGeometry(dummyCurve, 28, 0.013, 8, false);
       const tube = new THREE.Mesh(tubeGeo, this.rayMat);
@@ -565,7 +567,8 @@ export class EyeAnatomy3D {
     const activePower = conditionKey === 'normal' ? 0 : correctivePowerD;
     this.setCorrectiveLens(activePower);
 
-    const retinaX = this.getRetinaWorldX();
+    const retinaX = 1.066 * this.axialScale;
+    const foveaY = FOVEA_Y;
     // Target Rx in simulation: Myopia = -2.0 D (uncorrected focal offset -0.56), Hypermetropia = +2.0 D (uncorrected focal offset +0.48)
     let focalX = retinaX;
     if (conditionKey === 'myopia') {
@@ -607,17 +610,17 @@ export class EyeAnatomy3D {
         const pTrial = new THREE.Vector3(lensX, yOff, 0);
         const pCornea = new THREE.Vector3(corneaX, corneaY, 0);
         const pCrys = new THREE.Vector3(crysX, crysY, 0);
-        const pFocal = new THREE.Vector3(focalX, 0, 0);
+        const pFocal = new THREE.Vector3(focalX, foveaY, 0);
 
         path.add(new THREE.LineCurve3(pStart, pTrial));
         path.add(new THREE.LineCurve3(pTrial, pCornea));
         path.add(new THREE.LineCurve3(pCornea, pCrys));
         path.add(new THREE.LineCurve3(pCrys, pFocal));
 
-        // If rays converge BEFORE the retina, show them crossing at focalX and fanning onto the retina wall!
+        // If rays converge BEFORE the retina, show them crossing at pFocal and fanning onto the retina wall!
         if (focalX < retinaX - 0.03) {
-          const slopeAfterFocal = -crysY / Math.max(0.15, focalX - crysX);
-          const endY = slopeAfterFocal * (retinaX - focalX);
+          const slopeAfterFocal = (foveaY - crysY) / Math.max(0.15, focalX - crysX);
+          const endY = foveaY + slopeAfterFocal * (retinaX - focalX);
           path.add(new THREE.LineCurve3(pFocal, new THREE.Vector3(retinaX, endY, 0)));
         }
 
@@ -637,7 +640,7 @@ export class EyeAnatomy3D {
     });
 
     const pulse = 0.88 + Math.sin(elapsed * 5.2) * 0.16;
-    this.focalDot.position.set(focalX, 0, 0);
+    this.focalDot.position.set(focalX, foveaY, 0);
     this.focalDot.scale.setScalar(pulse);
     this.setFoveaFocusQuality(isSharpOnRetina ? 0.98 : Math.max(0.25, 1 - focusError * 1.3));
   }
@@ -746,8 +749,8 @@ export class EyeAnatomy3D {
       { id: 'lens', label: 'Crystalline Lens', sub: 'Dynamic Focus', local: new THREE.Vector3(-0.74, 0.28, 0.05), side: 'top', visibleAlways: false },
       { id: 'ciliary', label: 'Ciliary Body', sub: 'Adjusts Lens Shape', local: new THREE.Vector3(-0.78, -0.56, -0.15), side: 'bottom', visibleAlways: false },
       { id: 'sclera', label: 'Sclera', sub: 'Protective Outer Coat', local: new THREE.Vector3(0.05, 1.08, -0.35), side: 'top', visibleAlways: true },
-      { id: 'retina', label: 'Retina & Fovea', sub: 'Photoreceptor Layer', local: new THREE.Vector3(1.03 * this.axialScale, 0.35, -0.25), side: 'right', visibleAlways: false },
-      { id: 'opticNerve', label: 'Optic Nerve', sub: 'Signal to Brain', local: new THREE.Vector3(1.62 * this.axialScale, -0.16, -0.28), side: 'right', visibleAlways: true }
+      { id: 'retina', label: 'Retina & Fovea', sub: 'Photoreceptor Layer', local: new THREE.Vector3(1.03 * this.axialScale, 0.25, -0.22), side: 'right', visibleAlways: false },
+      { id: 'opticNerve', label: 'Optic Nerve', sub: 'Signal to Brain', local: new THREE.Vector3(1.60 * this.axialScale, -0.39, -0.29), side: 'right', visibleAlways: true }
     ];
 
     return defs
