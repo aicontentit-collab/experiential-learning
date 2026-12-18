@@ -47,6 +47,13 @@ const GAME_CATALOG = {
     icon: '🛒',
     path: '/games/smart-food-shopper.html'
   },
+  'hydro-power-game': {
+    id: 'hydro-power-game',
+    title: 'Hydro Power Quest — Water to Electricity (3D)',
+    shortTitle: 'Hydro Power 3D',
+    icon: '💧',
+    path: '/games/hydro-power-game.html'
+  },
   'eye-explorer': {
     id: 'eye-explorer',
     title: '3D Human Eye Explorer',

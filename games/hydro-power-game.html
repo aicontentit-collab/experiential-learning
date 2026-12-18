@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <title>HydroForge — 3D Hydroelectric Power Plant Simulator</title>
+    <meta
+      name="description"
+      content="Explore a real-time 3D hydroelectric power plant cutaway! Control intake gates, wicket vanes, spillway flood gates, river inflow, and take a guided 8-step engineering tour."
+    />
+    <script>
+      if (location.hostname === 'play-challenge-arena.vercel.app' || location.pathname.indexOf('/s/') === 0) {
+        document.documentElement.classList.add('locked-session');
+      }
+    </script>
+    <style>html.locked-session #btn-back-portal { display: none !important; }</style>
+  </head>
+  <body>
+    <div id="hydro-app">
+      <!-- Fullscreen 3D HydroForge Canvas -->
+      <div id="hydro-stage" class="hydro-stage"></div>
+
+      <!-- Loading Overlay -->
+      <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-card">
+          <div class="loading-badge">HydroForge 3D WebGL2</div>
+          <h2>Building Hydroelectric Plant...</h2>
+          <p>Generating alpine canyon, arch-gravity dam, cutaway penstock, 13-blade Francis turbine &amp; 400 kV valley grid</p>
+          <div class="progress-track">
+            <div class="progress-fill" id="loading-fill" style="width: 45%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Mobile/Expand Controls Button (shown when sidebar collapsed) -->
+      <button id="btn-expand-panel" class="expand-pill hidden" type="button" aria-label="Show Controls">
+        ⚙ Controls
+      </button>
+
+      <!-- Left Control Sidebar (Zero Right-Side Panel!) -->
+      <aside id="left-panel" class="left-panel" aria-label="HydroForge Controls">
+        <div class="panel-top-row">
+          <a class="portal-link" href="/" id="btn-back-portal">← Portal</a>
+          <button id="btn-collapse-panel" class="collapse-btn" type="button" title="Collapse sidebar" aria-label="Collapse sidebar">✕</button>
+        </div>
+
+        <h1 class="panel-title">HYDROFORGE CONTROLS</h1>
+
+        <!-- Guided Full Tour -->
+        <section class="panel-section">
+          <button id="btn-play-tour" class="tour-main-btn" type="button">▶ Play Full Tour (T)</button>
+          <div class="tour-nav-row">
+            <button id="btn-tour-prev" class="mini-btn" type="button" title="Previous stage ([)">◀ Prev</button>
+            <button id="btn-tour-next" class="mini-btn" type="button" title="Next stage (])">Next ▶</button>
+            <button id="btn-tour-restart" class="mini-btn icon-btn" type="button" title="Restart tour">↺</button>
+          </div>
+        </section>
+
+        <!-- Camera Presets -->
+        <section class="panel-section">
+          <div class="section-label">CAMERA PRESETS</div>
+          <div class="preset-grid" id="preset-grid"></div>
+        </section>
+
+        <!-- Engineering Sliders -->
+        <section class="panel-section sliders-section">
+          <label class="slider-row">
+            <div class="slider-head">
+              <span>Cutaway X-Ray (X)</span>
+              <span class="slider-val" id="val-cutaway">0%</span>
+            </div>
+            <input id="sl-cutaway" type="range" min="0" max="1" step="0.01" value="0" />
+          </label>
+
+          <label class="slider-row">
+            <div class="slider-head">
+              <span>Intake Head Gate</span>
+              <span class="slider-val" id="val-intake">100%</span>
+            </div>
+            <input id="sl-intake" type="range" min="0" max="1" step="0.01" value="1" />
+          </label>
+
+          <label class="slider-row">
+            <div class="slider-head">
+              <span>Wicket Gates (0–35°)</span>
+              <span class="slider-val" id="val-wicket">27.3°</span>
+            </div>
+            <input id="sl-wicket" type="range" min="0" max="1" step="0.01" value="0.78" />
+          </label>
+
+          <label class="slider-row">
+            <div class="slider-head">
+              <span>Spillway Flood Gates</span>
+              <span class="slider-val" id="val-spillway">0%</span>
+            </div>
+            <input id="sl-spillway" type="range" min="0" max="1" step="0.01" value="0" />
+          </label>
+
+          <label class="slider-row">
+            <div class="slider-head">
+              <span>River Inflow (m³/s)</span>
+              <span class="slider-val" id="val-inflow">175 m³/s</span>
+            </div>
+            <input id="sl-inflow" type="range" min="40" max="420" step="1" value="175" />
+          </label>
+        </section>
+
+        <!-- Compact Reservoir & Pressure Indicators + Flood Alert (Left Sidebar Only) -->
+        <section class="panel-section meters-section" aria-live="polite">
+          <div class="meter-row">
+            <div class="meter-head">
+              <span>Reservoir</span>
+              <span class="meter-val" id="val-reservoir">125.0 m</span>
+            </div>
+            <div class="meter-track"><div class="meter-fill res" id="bar-reservoir" style="width: 60%"></div></div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-head">
+              <span>Dam Pressure</span>
+              <span class="meter-val" id="val-pressure">12.1 bar</span>
+            </div>
+            <div class="meter-track"><div class="meter-fill pres" id="bar-pressure" style="width: 72%"></div></div>
+          </div>
+          <div id="flood-alert-badge" class="flood-alert-badge hidden">
+            🌊 CITY FLOODING — HIGH SPILLWAY
+          </div>
+        </section>
+
+        <!-- Engineering Toggles -->
+        <section class="panel-section toggles-section">
+          <label class="toggle-row">
+            <input id="chk-heatmap" type="checkbox" />
+            <span>Pressure / Velocity Heatmap (H)</span>
+          </label>
+          <label class="toggle-row">
+            <input id="chk-breaker" type="checkbox" checked />
+            <span>Grid Breaker Closed (400 kV)</span>
+          </label>
+          <label class="toggle-row">
+            <input id="chk-challenge" type="checkbox" />
+            <span>Operator Challenge Mode</span>
+          </label>
+          <label class="toggle-row">
+            <input id="chk-mute" type="checkbox" />
+            <span>Mute Audio (M)</span>
+          </label>
+        </section>
+
+        <!-- Bottom Action Buttons -->
+        <div class="panel-footer">
+          <button id="btn-pause" class="action-btn" type="button">Pause</button>
+          <button id="btn-reset" class="action-btn" type="button">Reset (R)</button>
+        </div>
+      </aside>
+
+      <!-- Bottom 8-Stage Guided Tour Banner -->
+      <div id="tour-banner" class="tour-banner" aria-live="polite">
+        <div class="tour-banner-head">
+          <div class="tour-step-title" id="tour-step-title">STEP 1 / 8 • Dam Reservoir — Stored Potential Energy</div>
+          <span class="tour-status-pill paused" id="tour-status-pill">❚❚ TOUR PAUSED</span>
+        </div>
+        <div class="tour-subtitle" id="tour-subtitle">
+          Water held high behind the curved arch-gravity dam stores gravitational potential energy (Head H = 125 m).
+        </div>
+        <div class="tour-progress-bar" id="tour-progress-bar" role="group" aria-label="Guided tour steps"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/hydro-power/main.js"></script>
+  </body>
+</html>

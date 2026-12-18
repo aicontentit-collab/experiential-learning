@@ -82,6 +82,21 @@ const PORTAL_APPS = [
     cta: 'Play Food Shopper →'
   },
   {
+    id: 'hydro-power-game',
+    title: 'Hydro Power Quest — Water to Electricity (3D)',
+    href: '/games/hydro-power-game.html',
+    category: 'game',
+    categories: ['game', 'sim3d', 'nature'],
+    featured: false,
+    badge: '3D PHYSICS GAME • STEP-BY-STEP',
+    subject: 'Science + Energy • Dam to City Grid',
+    coverUrl: '/assets/covers/hydro-power-game.jpg',
+    description:
+      'Explore a live 3D hydroelectric power plant cutaway! Follow an 8-step guided tour from reservoir to city grid, control intake, wicket & spillway flood gates, inspect pressure heatmaps, and watch reservoir drain and downstream riverside flooding in real time.',
+    outcomes: ['8-Step Guided Tour', 'X-Ray Cutaway & Heatmap', 'Spillway & Flood Physics'],
+    cta: 'Open HydroForge 3D →'
+  },
+  {
     id: 'eye-explorer',
     title: '3D Human Eye Model',
     href: '/sims/eye-explorer.html',

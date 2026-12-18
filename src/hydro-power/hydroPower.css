@@ -1,0 +1,766 @@
+:root {
+  --panel-bg: rgba(14, 21, 33, 0.82);
+  --panel-border: rgba(148, 179, 219, 0.22);
+  --surface: rgba(30, 44, 66, 0.72);
+  --surface-hover: rgba(45, 66, 98, 0.86);
+  --text-main: #edf4fc;
+  --text-muted: #9eb4cf;
+  --accent-cyan: #22b8cf;
+  --accent-blue: #2f80ed;
+  --accent-amber: #f59f00;
+  --accent-amber-bg: rgba(245, 159, 0, 0.2);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'Nunito', 'Segoe UI', sans-serif;
+  background: #1b2a41;
+  color: var(--text-main);
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+#hydro-app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.hydro-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.hydro-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.hydro-stage canvas:active {
+  cursor: grabbing;
+}
+
+/* Loading Overlay */
+.loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: rgba(16, 26, 42, 0.90);
+  backdrop-filter: blur(10px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  transition: opacity 0.35s ease;
+}
+
+.loading-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-card {
+  width: min(420px, 92%);
+  background: rgba(20, 30, 48, 0.94);
+  border: 1px solid var(--panel-border);
+  border-radius: 16px;
+  padding: 22px;
+  text-align: center;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+}
+
+.loading-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(34, 184, 207, 0.18);
+  border: 1px solid rgba(34, 184, 207, 0.4);
+  color: #67e8f9;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.loading-card h2 {
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.loading-card p {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+  margin-bottom: 14px;
+}
+
+.progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #0284c7, #22d3ee);
+  transition: width 0.25s ease;
+}
+
+/* Floating expand button when sidebar is collapsed */
+.expand-pill {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 25;
+  border: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+  backdrop-filter: blur(12px);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 8px 13px;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+  transition: background 0.15s ease;
+}
+
+.expand-pill:hover {
+  background: var(--surface-hover);
+}
+
+/* Left Control Sidebar */
+.left-panel {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  bottom: 14px;
+  width: 258px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: var(--panel-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 179, 219, 0.32) transparent;
+}
+
+.left-panel::-webkit-scrollbar {
+  width: 5px;
+}
+
+.left-panel::-webkit-scrollbar-thumb {
+  background: rgba(148, 179, 219, 0.32);
+  border-radius: 999px;
+}
+
+.left-panel.collapsed {
+  display: none;
+}
+
+.panel-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.portal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--panel-border);
+  color: var(--text-main);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.portal-link:hover {
+  background: var(--surface-hover);
+}
+
+.collapse-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid var(--panel-border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.collapse-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-main);
+}
+
+.panel-title {
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #67e8f9;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(148, 179, 219, 0.16);
+  flex-shrink: 0;
+}
+
+.panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.section-label {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+/* Tour Buttons */
+.tour-main-btn {
+  width: 100%;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8fafc;
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.30);
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+
+.tour-main-btn:hover {
+  filter: brightness(1.08);
+}
+
+.tour-main-btn.playing {
+  background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+  border-color: rgba(251, 191, 36, 0.72);
+  color: #111827;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.32);
+}
+
+.tour-nav-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 34px;
+  gap: 5px;
+}
+
+.mini-btn {
+  border: 1px solid var(--panel-border);
+  border-radius: 7px;
+  padding: 5px 6px;
+  background: var(--surface);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.mini-btn:hover {
+  background: var(--surface-hover);
+}
+
+/* Camera Presets Grid */
+.preset-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+
+.preset-btn {
+  border: 1px solid var(--panel-border);
+  border-radius: 7px;
+  padding: 6px 6px;
+  background: var(--surface);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.preset-btn:hover {
+  background: var(--surface-hover);
+}
+
+.preset-btn.active {
+  background: rgba(14, 165, 233, 0.28);
+  border-color: rgba(56, 189, 248, 0.75);
+  color: #e0f2fe;
+}
+
+/* Sliders */
+.sliders-section {
+  padding-top: 4px;
+  border-top: 1px solid rgba(148, 179, 219, 0.14);
+  gap: 8px;
+}
+
+.slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.slider-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #dce8f5;
+}
+
+.slider-val {
+  color: #67e8f9;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 179, 219, 0.26);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #38bdf8;
+  border: 2px solid #f0f9ff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #38bdf8;
+  border: 2px solid #f0f9ff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+
+/* Compact Live Reservoir / Pressure Bars + Flood Alert */
+.meters-section {
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 179, 219, 0.14);
+  gap: 6px;
+}
+
+.meter-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.meter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #cfe0f5;
+}
+
+.meter-val {
+  color: #7dd3fc;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.meter-track {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 179, 219, 0.2);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.12s linear, background 0.2s ease;
+}
+
+.meter-fill.res {
+  background: linear-gradient(90deg, #0284c7, #38bdf8);
+}
+
+.meter-fill.pres {
+  background: linear-gradient(90deg, #22c55e, #f59e0b);
+}
+
+.flood-alert-badge {
+  margin-top: 2px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(220, 38, 38, 0.28);
+  border: 1px solid rgba(248, 113, 113, 0.72);
+  color: #fecaca;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: center;
+  animation: floodPulse 1.1s ease-in-out infinite;
+}
+
+@keyframes floodPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+
+/* Checkboxes */
+.toggles-section {
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 179, 219, 0.14);
+  gap: 6px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #e2ecf7;
+  cursor: pointer;
+}
+
+.toggle-row input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  accent-color: #0ea5e9;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Footer Actions */
+.panel-footer {
+  margin-top: auto;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 179, 219, 0.14);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.action-btn {
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--surface);
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.action-btn:hover {
+  background: var(--surface-hover);
+}
+
+.action-btn.active {
+  background: rgba(245, 159, 0, 0.25);
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #fde68a;
+}
+
+/* Bottom 8-Stage Guided Tour Banner */
+.tour-banner {
+  position: absolute;
+  left: 286px;
+  right: 14px;
+  bottom: 14px;
+  z-index: 18;
+  padding: 11px 15px 12px;
+  border-radius: 13px;
+  background: var(--panel-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: left 0.2s ease;
+}
+
+#hydro-app.panel-collapsed .tour-banner {
+  left: 14px;
+}
+
+.tour-banner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tour-step-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tour-status-pill {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  background: rgba(14, 165, 233, 0.18);
+  color: #7dd3fc;
+}
+
+.tour-status-pill.playing {
+  border-color: rgba(251, 191, 36, 0.65);
+  background: var(--accent-amber-bg);
+  color: #fcd34d;
+}
+
+.tour-subtitle {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.tour-progress-bar {
+  margin-top: 3px;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+}
+
+.tour-seg {
+  height: 6px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background: rgba(148, 179, 219, 0.24);
+  cursor: pointer;
+  overflow: hidden;
+  position: relative;
+}
+
+.tour-seg:hover {
+  background: rgba(148, 179, 219, 0.42);
+}
+
+.tour-seg-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+  transition: width 0.08s linear;
+}
+
+.tour-seg.done .tour-seg-fill {
+  width: 100%;
+  background: #38bdf8;
+}
+
+.tour-seg.current .tour-seg-fill {
+  background: linear-gradient(90deg, #38bdf8, #fcd34d);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ==========================================================================
+   AUTO-LANDSCAPE MOBILE MODE & COMPACT LANDSCAPE LAYOUT
+   ========================================================================== */
+@media (max-width: 920px) and (orientation: portrait) {
+  html,
+  body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    position: fixed;
+    inset: 0;
+  }
+
+  #hydro-app {
+    position: fixed;
+    top: 0;
+    left: 100vw;
+    width: 100dvh;
+    height: 100vw;
+    max-width: 100dvh;
+    max-height: 100vw;
+    transform-origin: 0 0;
+    transform: rotate(90deg);
+    overflow: hidden;
+  }
+}
+
+@media ((max-width: 920px) and (orientation: portrait)), ((max-height: 560px) and (orientation: landscape)) {
+  .left-panel {
+    top: 8px;
+    left: 8px;
+    bottom: 8px;
+    width: 214px;
+    padding: 8px 9px;
+    gap: 6px;
+    border-radius: 11px;
+  }
+
+  .panel-title {
+    font-size: 10px;
+    padding-bottom: 4px;
+  }
+
+  .tour-main-btn {
+    padding: 6px 8px;
+    font-size: 10.5px;
+  }
+
+  .mini-btn {
+    padding: 4px 5px;
+    font-size: 9.5px;
+  }
+
+  .preset-btn {
+    padding: 4px 5px;
+    font-size: 9.5px;
+  }
+
+  .sliders-section {
+    gap: 5px;
+  }
+
+  .slider-head {
+    font-size: 9.5px;
+  }
+
+  .meters-section {
+    gap: 4px;
+    padding-top: 4px;
+  }
+
+  .meter-head {
+    font-size: 9px;
+  }
+
+  .flood-alert-badge {
+    font-size: 8.5px;
+    padding: 3px 6px;
+  }
+
+  .toggles-section {
+    gap: 4px;
+  }
+
+  .toggle-row {
+    font-size: 9.5px;
+    gap: 6px;
+  }
+
+  .action-btn {
+    padding: 5px 6px;
+    font-size: 10px;
+  }
+
+  .expand-pill {
+    top: 8px;
+    left: 8px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  .tour-banner {
+    left: 230px;
+    right: 8px;
+    bottom: 8px;
+    padding: 7px 11px 8px;
+    gap: 3px;
+    border-radius: 10px;
+  }
+
+  #hydro-app.panel-collapsed .tour-banner {
+    left: 8px;
+  }
+
+  .tour-step-title {
+    font-size: 11px;
+  }
+
+  .tour-status-pill {
+    font-size: 8.5px;
+    padding: 2px 7px;
+  }
+
+  .tour-subtitle {
+    font-size: 9.5px;
+    line-height: 1.25;
+  }
+
+  .tour-seg {
+    height: 5px;
+  }
+}

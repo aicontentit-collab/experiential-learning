@@ -15,6 +15,7 @@ export default defineConfig({
         realBotanyLab: resolve(import.meta.dirname, 'games/real-botany-lab.html'),
         petalMarket: resolve(import.meta.dirname, 'games/petal-market.html'),
         smartFoodShopper: resolve(import.meta.dirname, 'games/smart-food-shopper.html'),
+        hydroPower: resolve(import.meta.dirname, 'games/hydro-power-game.html'),
         eyeExplorer: resolve(import.meta.dirname, 'sims/eye-explorer.html'),
         plantExplorer: resolve(import.meta.dirname, 'sims/plant-explorer.html'),
         digestiveExplorer: resolve(import.meta.dirname, 'sims/digestive-explorer.html'),
