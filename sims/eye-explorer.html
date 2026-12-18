@@ -18,7 +18,7 @@
       <div id="labels-layer" class="labels-layer"></div>
       <div id="floating-lens-tag" class="floating-lens-tag hidden"></div>
 
-      <div class="sim-hud">
+      <div class="sim-hud" id="sim-hud">
         <header class="sim-top-bar">
           <div class="sim-brand">
             <span class="sim-brand-badge">Interactive 3D</span>
@@ -31,6 +31,8 @@
             <a class="portal-link-btn" href="/">← Back to Portal</a>
           </div>
         </header>
+
+        <div id="optics-labs-layer" class="optics-labs-layer hidden"></div>
 
         <div class="sim-workspace">
           <div class="flow-bar" role="tablist" aria-label="Eye exploration stages">
@@ -45,6 +47,12 @@
             </button>
             <button class="flow-step-btn" data-stage="animate" type="button">
               <span class="flow-step-num">4</span> Vision Animation
+            </button>
+            <button class="flow-step-btn" data-stage="lenses" type="button">
+              <span class="flow-step-num">5</span> Types of Lenses
+            </button>
+            <button class="flow-step-btn" data-stage="defects" type="button">
+              <span class="flow-step-num">6</span> Correcting Eye Defects
             </button>
           </div>
 

@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import './sim-shared.css';
 import { createStudioEnvironment } from '../three/StudioEnvironment.js';
 import { EyeAnatomy3D } from '../three/EyeAnatomy3D.js';
+import { LensDefectsLabs } from './LensDefectsLabs.js';
 import { isLockedPlayerSession } from '../utils/LeaderboardClient.js';
 
 // No scoring on 3D Human Eye Explorer; preserve session lock when shared via isolated player link
@@ -87,11 +88,29 @@ const STAGES = {
   animate: {
     title: 'Step 4 · Light Refraction & Focus',
     body: 'Watch photons travel through the Cornea, Pupil, and Crystalline Lens onto the Retina. Select Myopia or Hypermetropia to explore corrective lenses!',
+    nextLabel: 'Next: Types of Lenses →',
+    nextStage: 'lenses',
+    cameraPos: new THREE.Vector3(-0.18, 0.28, 3.92),
+    target: new THREE.Vector3(-0.15, 0.0, 0.0),
+    showCond: true
+  },
+  lenses: {
+    title: 'Step 5 · Types of Lenses',
+    body: 'Compare converging Convex (+) and diverging Concave (−) lenses side by side.',
+    nextLabel: 'Next: Correcting Eye Defects →',
+    nextStage: 'defects',
+    cameraPos: new THREE.Vector3(-0.18, 0.28, 3.92),
+    target: new THREE.Vector3(-0.15, 0.0, 0.0),
+    showCond: false
+  },
+  defects: {
+    title: 'Step 6 · Correcting Eye Defects',
+    body: 'Test Myopia and Hypermetropia with No lens, Concave, or Convex lenses.',
     nextLabel: '↻ Restart Flow (Explore Eye)',
     nextStage: 'explore',
     cameraPos: new THREE.Vector3(-0.18, 0.28, 3.92),
     target: new THREE.Vector3(-0.15, 0.0, 0.0),
-    showCond: true
+    showCond: false
   }
 };
 
@@ -140,6 +159,9 @@ let camLerpActive = false;
 let desiredCamPos = STAGES.explore.cameraPos.clone();
 let desiredTarget = STAGES.explore.target.clone();
 
+const simHud = document.getElementById('sim-hud');
+const simSidePanel = document.querySelector('.sim-side-panel');
+const btnReset = document.getElementById('btn-reset');
 const inspectorBox = document.getElementById('inspector-box');
 const condSection = document.getElementById('cond-section');
 const btnLabels = document.getElementById('btn-labels');
@@ -147,6 +169,7 @@ const btnNextStage = document.getElementById('btn-next-stage');
 const labelsSvg = document.getElementById('labels-svg');
 const labelsLayer = document.getElementById('labels-layer');
 const floatingLensTag = document.getElementById('floating-lens-tag');
+const opticsLabs = new LensDefectsLabs(document.getElementById('optics-labs-layer'));
 
 const btnExploreLens = document.getElementById('btn-explore-lens');
 const lensExplorerCard = document.getElementById('lens-explorer-card');
@@ -471,6 +494,7 @@ function setStage(stageKey) {
   const cfg = STAGES[stageKey];
   if (!cfg) return;
   currentStage = stageKey;
+  const isLabTab = stageKey === 'lenses' || stageKey === 'defects';
 
   if (stageKey !== 'animate') {
     lensExploreOpen = false;
@@ -481,6 +505,26 @@ function setStage(stageKey) {
   document.querySelectorAll('[data-stage]').forEach((b) => {
     b.classList.toggle('active', b.dataset.stage === stageKey);
   });
+
+  if (isLabTab) {
+    eye3D.setRayAnimation(false);
+    opticsLabs.setMode(stageKey);
+    simHud?.classList.add('labs-mode');
+    simSidePanel?.classList.add('hidden');
+    btnLabels.classList.add('hidden');
+    btnReset.classList.add('hidden');
+    labelsSvg.classList.add('hidden');
+    labelsLayer.classList.add('hidden');
+    return;
+  }
+
+  opticsLabs.setMode(null);
+  simHud?.classList.remove('labs-mode');
+  simSidePanel?.classList.remove('hidden');
+  btnLabels.classList.remove('hidden');
+  btnReset.classList.remove('hidden');
+  labelsSvg.classList.remove('hidden');
+  labelsLayer.classList.remove('hidden');
 
   if (stageKey === 'explore') {
     eye3D.setTranslucentFull(false);
