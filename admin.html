@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Admin Portal &amp; Leaderboard — Experiential Learning</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin Portal — ZIP Packages, Encrypted Links &amp; Leaderboard</title>
   </head>
   <body>
     <div class="admin-page">
@@ -20,101 +21,228 @@
           </svg>
           <div class="brand-wordmark">
             <span class="brand-top">Experiential Learning</span>
-            <span class="brand-main">Admin &amp; Leaderboard</span>
-            <span class="brand-sub">Player Invite Links &amp; Permanent Cloud Scores</span>
+            <span class="brand-main">Admin Control Center</span>
+            <span class="brand-sub">ZIP Package Manager · AES-256-GCM Links · Leaderboard</span>
           </div>
         </div>
 
         <div class="admin-header-actions">
-          <a class="outline-pill-btn" href="/games/eyewear-entrepreneur.html">🎮 Play Game</a>
+          <span class="storage-pill" id="storage-pill">Checking storage...</span>
           <a class="solid-navy-btn" href="/">← Home Portal</a>
+          <button type="button" class="outline-pill-btn" id="btn-signout">Sign Out</button>
         </div>
       </header>
 
       <!-- KPI Summary Cards -->
-      <section class="kpi-row" aria-label="Leaderboard overview statistics">
+      <section class="kpi-row" aria-label="Portal overview statistics">
+        <div class="kpi-card">
+          <span class="kpi-lbl">Total Packages</span>
+          <strong class="kpi-val" id="kpi-packages">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-lbl">Encrypted Links</span>
+          <strong class="kpi-val crimson" id="kpi-links">0</strong>
+        </div>
         <div class="kpi-card">
           <span class="kpi-lbl">Total Submissions</span>
           <strong class="kpi-val" id="kpi-players">0</strong>
         </div>
         <div class="kpi-card">
           <span class="kpi-lbl">Highest Score</span>
-          <strong class="kpi-val crimson" id="kpi-top-score">0 pts</strong>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-lbl">Average Score</span>
-          <strong class="kpi-val" id="kpi-avg-score">0 pts</strong>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-lbl">Active Invite Links</span>
-          <strong class="kpi-val" id="kpi-links">1</strong>
+          <strong class="kpi-val" id="kpi-top-score">0 pts</strong>
         </div>
       </section>
 
-      <!-- Main 2-Column Workspace: Left = Invite Link Generator, Right = Live Leaderboard -->
-      <div class="admin-grid">
-        <!-- Create & Share Player Links -->
-        <section class="admin-card">
+      <!-- 3-Tab Navigation Bar -->
+      <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
+        <button type="button" class="admin-tab active" data-tab="packages" role="tab" aria-selected="true">
+          📦 Packages (ZIP Upload)
+        </button>
+        <button type="button" class="admin-tab" data-tab="links" role="tab" aria-selected="false">
+          🔐 Encrypted Links
+        </button>
+        <button type="button" class="admin-tab" data-tab="leaderboard" role="tab" aria-selected="false">
+          🏆 Leaderboard
+        </button>
+      </nav>
+
+      <div class="copy-toast hidden" id="admin-toast" role="status"></div>
+
+      <!-- TAB 1: PACKAGES (ZIP UPLOAD & MANAGER) -->
+      <section id="tab-packages" class="tab-panel active">
+        <div class="admin-card">
           <div class="card-head">
             <div>
-              <h2>🔗 Shareable Isolated Game Links</h2>
-              <p>Each session link opens on a separate locked player domain (<strong>play-challenge-arena.vercel.app</strong>) for only the selected game—players cannot exit to the main portal or admin menu.</p>
+              <h2>📤 Upload New Game / 3D Model / Simulation (.zip)</h2>
+              <p>Upload any self-contained HTML5/Three.js <code>.zip</code> package. Files unzip in your browser and stream directly into <strong>Private Vercel Blob</strong> — live immediately with zero redeploy.</p>
+            </div>
+          </div>
+
+          <div id="zip-dropzone" class="zip-dropzone" tabindex="0" role="button" aria-label="Drop ZIP package or click to browse">
+            <input type="file" id="inp-zip-file" accept=".zip,application/zip" hidden />
+            <div class="drop-icon">📦</div>
+            <div class="drop-title">Drag &amp; drop a <code>.zip</code> package here, or click to browse</div>
+            <div class="drop-sub">Supports optional <code>manifest.json</code>, <code>index.html</code>, <code>cover.jpg/png</code> &amp; all assets inside</div>
+          </div>
+
+          <form id="zip-meta-form" class="zip-meta-form hidden">
+            <div class="zip-summary-bar" id="zip-summary-bar"></div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label for="pkg-title">Title *</label>
+                <input type="text" id="pkg-title" required placeholder="e.g. Solar System 3D Explorer" />
+              </div>
+              <div class="field-group">
+                <label for="pkg-id">Package Slug ID *</label>
+                <input type="text" id="pkg-id" required placeholder="e.g. solar-system-3d" pattern="[a-z0-9\-]{2,64}" />
+              </div>
+            </div>
+
+            <div class="field-row-3">
+              <div class="field-group">
+                <label for="pkg-category">Category</label>
+                <select id="pkg-category">
+                  <option value="game">Interactive Game</option>
+                  <option value="sim3d">3D Science Model</option>
+                  <option value="nature">Nature &amp; Biology</option>
+                  <option value="maths">Maths &amp; Economics</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="pkg-icon">Icon (Emoji)</label>
+                <input type="text" id="pkg-icon" value="📦" maxlength="8" />
+              </div>
+              <div class="field-group">
+                <label for="pkg-status">Visibility</label>
+                <select id="pkg-status">
+                  <option value="published">Published (Live on Portal)</option>
+                  <option value="draft">Draft (Admin Only)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label for="pkg-badge">Badge Label</label>
+                <input type="text" id="pkg-badge" placeholder="e.g. 3D SIMULATION" value="INTERACTIVE PACKAGE" />
+              </div>
+              <div class="field-group">
+                <label for="pkg-subject">Subject Line</label>
+                <input type="text" id="pkg-subject" placeholder="e.g. Physics • Optics" value="Interactive Learning Module" />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="pkg-desc">Description</label>
+              <textarea id="pkg-desc" rows="2" placeholder="Short description shown on the portal card..."></textarea>
+            </div>
+
+            <div class="field-row-2">
+              <div class="field-group">
+                <label for="pkg-outcomes">Outcomes (comma-separated)</label>
+                <input type="text" id="pkg-outcomes" placeholder="3D Model, Interactive Lab, Quiz" />
+              </div>
+              <div class="field-group">
+                <label for="pkg-entry">Entry HTML File</label>
+                <input type="text" id="pkg-entry" value="index.html" required />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="inp-custom-cover">Custom Cover Image (optional override)</label>
+              <input type="file" id="inp-custom-cover" accept="image/*" />
+            </div>
+
+            <div id="upload-progress-wrap" class="upload-progress-wrap hidden">
+              <div class="upload-progress-text" id="upload-progress-text">Uploading...</div>
+              <div class="upload-progress-track"><div class="upload-progress-fill" id="upload-progress-fill"></div></div>
+            </div>
+
+            <div class="zip-form-actions">
+              <button type="button" class="outline-pill-btn" id="btn-cancel-zip">Cancel</button>
+              <button type="submit" class="crimson-btn" id="btn-upload-zip">☁️ Upload &amp; Publish Package</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="admin-card">
+          <div class="card-head lb-head">
+            <div>
+              <h2>📚 Installed Packages</h2>
+              <p>All games, 3D models &amp; simulations served from Private Blob storage behind authentication.</p>
+            </div>
+            <button type="button" class="outline-pill-btn sm" id="btn-refresh-pkgs">↻ Refresh</button>
+          </div>
+          <div id="packages-grid" class="packages-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ENCRYPTED DEMO & SESSION LINKS -->
+      <section id="tab-links" class="tab-panel">
+        <div class="admin-card">
+          <div class="card-head">
+            <div>
+              <h2>🔐 Encrypted Screen-Share Demo &amp; Session Links</h2>
+              <p>
+                Every link uses a long <strong>AES-256-GCM encrypted token (~190+ chars)</strong> on
+                <strong>play-challenge-arena.vercel.app</strong>. Opening it immediately scrubs the browser address bar to
+                <code>/session</code> so the URL stays hidden during screen-shares.
+              </p>
             </div>
           </div>
 
           <form id="create-invite-form" class="invite-form">
-            <div class="field-group">
-              <label for="sel-invite-game">Select Game / Simulation *</label>
-              <select id="sel-invite-game" required>
-                <option value="eyewear-entrepreneur">🎮 Optic Emporium — Eyewear Entrepreneur Game</option>
-                <option value="little-botanist-garden">🌻 Little Botanist Garden — From Seed to Plant</option>
-                <option value="real-botany-lab">📸 Real Botanist Lab — Photo Plant Cycle &amp; Counter (1–30)</option>
-                <option value="petal-market">🌸 Petal Market — Flower Shop Maths &amp; Counting</option>
-                <option value="smart-food-shopper">🛒 The Smart Food Shopper — Supermarket Adventure</option>
-                <option value="hydro-power-game">💧 Hydro Power Quest — Water to Electricity (3D)</option>
-                <option value="eye-explorer">👁️ 3D Human Eye Explorer</option>
-                <option value="plant-explorer">🌱 Plant Explorer 3D — Interactive Plant Model</option>
-                <option value="digestive-explorer">🧬 3D Human Digestive System — Interactive Anatomy</option>
-                <option value="digestive-process">🧬 3D Digestion System Complete Process</option>
-                <option value="digestive-skeleton">🦴 3D Digestive System &amp; Skeleton — Full Atlas</option>
-                <option value="digestive-body">🧍 3D Human Body &amp; Digestion — Full Silhouette</option>
-                <option value="unit-economics">📊 Unit Economics &amp; Break-Even Lab</option>
-              </select>
+            <div class="field-row-2">
+              <div class="field-group">
+                <label for="sel-invite-game">Select Package *</label>
+                <select id="sel-invite-game" required></select>
+              </div>
+              <div class="field-group">
+                <label for="sel-invite-expiry">Link Expiry</label>
+                <select id="sel-invite-expiry">
+                  <option value="0">No Expiry (Permanent)</option>
+                  <option value="30">30 Minutes (Screen-Share Demo)</option>
+                  <option value="120">2 Hours</option>
+                  <option value="1440">24 Hours</option>
+                  <option value="10080">7 Days</option>
+                </select>
+              </div>
             </div>
 
             <div class="field-group">
-              <label for="inp-invite-title">Batch / Campaign Name *</label>
+              <label for="inp-invite-title">Demo / Batch Name *</label>
               <input
                 type="text"
                 id="inp-invite-title"
-                placeholder="e.g. Grade 7 Section A — Optics Challenge"
+                placeholder="e.g. Client Sample Demo — HydroForge 3D"
                 required
               />
             </div>
 
             <div class="field-row-2">
               <div class="field-group">
-                <label for="inp-invite-code">Custom Code (Optional)</label>
+                <label for="inp-invite-code">Internal Label Code (Optional)</label>
                 <input
                   type="text"
                   id="inp-invite-code"
-                  placeholder="e.g. GRADE7A"
+                  placeholder="e.g. DEMO-ACME"
                   maxlength="20"
                 />
               </div>
               <button type="submit" class="crimson-btn" id="btn-create-link">
-                + Create Invite Link
+                🔐 Generate Encrypted Link
               </button>
             </div>
           </form>
 
-          <div class="copy-toast hidden" id="copy-toast">✓ Player link copied to clipboard!</div>
-
           <div class="invites-list" id="invites-list"></div>
-        </section>
+        </div>
+      </section>
 
-        <!-- Live Ranked Leaderboard -->
-        <section class="admin-card">
+      <!-- TAB 3: LIVE LEADERBOARD -->
+      <section id="tab-leaderboard" class="tab-panel">
+        <div class="admin-card">
           <div class="card-head lb-head">
             <div>
               <h2>🏆 Live Player Leaderboard</h2>
@@ -127,16 +255,12 @@
           </div>
 
           <div class="lb-filters">
-            <select id="sel-game-filter" aria-label="Filter by game or simulation">
-              <option value="ALL">All Scored Games &amp; Labs</option>
-              <option value="eyewear-entrepreneur">🎮 Optic Emporium</option>
-              <option value="unit-economics">📊 Unit Economics Lab</option>
+            <select id="sel-game-filter" aria-label="Filter by package">
+              <option value="ALL">All Packages</option>
             </select>
-
-            <select id="sel-invite-filter" aria-label="Filter by invite link">
-              <option value="ALL">All Invite Links</option>
+            <select id="sel-invite-filter" aria-label="Filter by link code">
+              <option value="ALL">All Links</option>
             </select>
-
             <input
               type="search"
               id="inp-search-player"
@@ -150,7 +274,7 @@
                 <tr>
                   <th>Rank</th>
                   <th>Player Name</th>
-                  <th>Game / Lab</th>
+                  <th>Package</th>
                   <th>Score</th>
                   <th>Accuracy</th>
                   <th>Profit</th>
@@ -159,15 +283,11 @@
                   <th></th>
                 </tr>
               </thead>
-              <tbody id="lb-tbody">
-                <tr>
-                  <td colspan="9" class="empty-cell">Loading leaderboard...</td>
-                </tr>
-              </tbody>
+              <tbody id="lb-tbody"></tbody>
             </table>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
 
     <script type="module" src="/src/admin/admin.js"></script>

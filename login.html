@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin Sign In — Experiential Learning</title>
+  </head>
+  <body>
+    <main class="login-shell">
+      <div class="login-card">
+        <div class="login-brand">
+          <svg class="seedstone-mark" viewBox="0 0 56 66" aria-hidden="true">
+            <path d="M25 22 C13 22 7 15 7 6 C17 6 25 12 25 22 Z" fill="#D60B1A" />
+            <path d="M28 22 C28 10 37 3 49 3 C49 15 41 22 28 22 Z" fill="#D60B1A" />
+            <polygon points="7,26 49,26 49,33.5 7,31.5" fill="#0B2D56" />
+            <polygon points="7,34.5 49,36.5 49,44 7,45.5" fill="#0B2D56" />
+            <polygon points="7,48.5 49,47 49,54 7,55.5" fill="#0B2D56" />
+            <polygon points="7,58 49,56.5 49,64 7,64" fill="#0B2D56" />
+          </svg>
+          <div>
+            <div class="brand-top">Experiential Learning</div>
+            <div class="brand-main">Protected Portal</div>
+          </div>
+        </div>
+
+        <p class="login-desc">
+          Sign in with your administrator passcode to browse modules, upload ZIP packages, and generate encrypted demo links.
+        </p>
+
+        <form id="login-form" class="login-form" autocomplete="off">
+          <label for="inp-password">Administrator Passcode</label>
+          <div class="pw-row">
+            <input
+              id="inp-password"
+              type="password"
+              placeholder="Enter admin passcode"
+              autocomplete="current-password"
+              required
+              autofocus
+            />
+            <button type="button" id="btn-toggle-pw" class="pw-toggle" aria-label="Show passcode">👁</button>
+          </div>
+          <div id="login-error" class="login-error hidden" role="alert"></div>
+          <button type="submit" id="btn-login" class="login-btn">🔒 Unlock Portal</button>
+        </form>
+
+        <div class="login-foot">
+          External viewers must open a valid encrypted session link.
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/login/login.js"></script>
+  </body>
+</html>

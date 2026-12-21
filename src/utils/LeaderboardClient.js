@@ -122,17 +122,27 @@ function readClientLockCookie() {
 export function isLockedPlayerSession() {
   const host = window.location.hostname.toLowerCase();
   if (host === PLAYER_ARENA_HOST) return true;
-  if (window.location.pathname.startsWith('/s/')) return true;
+  if (
+    window.location.pathname.startsWith('/s/') ||
+    window.location.pathname.startsWith('/v/') ||
+    window.location.pathname === '/session' ||
+    window.location.pathname === '/session/'
+  ) {
+    return true;
+  }
   const params = new URLSearchParams(window.location.search);
   if (params.get('locked') === '1') return true;
   return Boolean(readClientLockCookie());
 }
 
 export function buildIsolatedSessionUrl(invite) {
-  const tokenOrCode = invite?.sessionToken || invite?.code || 'SEED2026';
   const host = window.location.hostname.toLowerCase();
   const isLocal = host === 'localhost' || host === '127.0.0.1';
   const origin = isLocal ? window.location.origin : PLAYER_ARENA_ORIGIN;
+  if (invite?.encryptedToken) {
+    return `${origin}/v/${encodeURIComponent(invite.encryptedToken)}`;
+  }
+  const tokenOrCode = invite?.sessionToken || invite?.code || 'SEED2026';
   return `${origin}/s/${encodeURIComponent(tokenOrCode)}`;
 }
 
@@ -347,11 +357,16 @@ export async function fetchInvites() {
   return db.invites.map((inv) => ({ ...inv, playsCount: counts[inv.code] || 0 }));
 }
 
-export async function createInviteLink({ title, code, gameId = 'eyewear-entrepreneur' }) {
+export async function createInviteLink({
+  title,
+  code,
+  gameId = 'eyewear-entrepreneur',
+  expiresInMinutes = 0
+}) {
   const apiRes = await tryJsonFetch('/api/invites', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, code, gameId })
+    body: JSON.stringify({ title, code, gameId, expiresInMinutes })
   });
 
   if (apiRes) {

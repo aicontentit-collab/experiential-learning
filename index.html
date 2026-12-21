@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
     <title>Experiential Learning — Optics &amp; Entrepreneurship Portal</title>
   </head>
   <body>
@@ -25,13 +26,11 @@
           </div>
         </div>
 
-        <div class="header-right-cluster">
-          <a class="admin-nav-pill" href="/admin.html">🏆 Admin &amp; Leaderboard</a>
+        <div class="header-right-cluster" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <a class="admin-nav-pill" href="/admin.html">📦 Admin &amp; Packages</a>
+          <button type="button" class="admin-nav-pill" id="btn-signout" style="cursor:pointer;">Sign Out</button>
         </div>
       </header>
-
-      <!-- Active Invite Challenge Banner (shown automatically when opened via invite link) -->
-      <div class="invite-active-banner hidden" id="invite-active-banner"></div>
 
       <!-- Clean Flush-Aligned Seedstone Hero Section -->
       <section class="hero-section">
@@ -46,7 +45,7 @@
       <div class="modules-toolbar">
         <h2 class="modules-heading">Interactive Modules</h2>
         <div class="filter-bar" id="filter-bar">
-          <button class="filter-tab active" data-cat="all">All Modules (12)</button>
+          <button class="filter-tab active" data-cat="all" id="tab-all-count">All Modules</button>
           <button class="filter-tab" data-cat="game">Interactive Games</button>
           <button class="filter-tab" data-cat="nature">Nature &amp; Biology</button>
           <button class="filter-tab" data-cat="sim3d">3D Science Models</button>
@@ -54,7 +53,7 @@
         </div>
       </div>
 
-      <!-- Featured & Catalog Grid -->
+      <!-- Dynamic Catalog Grid loaded from Private Vercel Blob packages -->
       <main class="catalog-grid" id="catalog-grid"></main>
     </div>
 

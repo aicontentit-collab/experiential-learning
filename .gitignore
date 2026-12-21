@@ -3,5 +3,8 @@ dist/
 .DS_Store
 .vercel/
 .data/
+.pack-tmp/
+packages-zips/
 *.local
 optic-emporium/
+.env*

@@ -1,5 +1,11 @@
 import { put, list, get, del } from '@vercel/blob';
-import { deterministicTokenForCode, generateSessionToken } from './_sessionAuth.js';
+import {
+  deterministicTokenForCode,
+  encryptSessionLinkPayload,
+  generateLinkId,
+  generateSessionToken
+} from './_sessionAuth.js';
+import { getPackageMeta, listPackages } from './_packageStore.js';
 
 export const GAME_CATALOG = {
   'eyewear-entrepreneur': {
@@ -7,127 +13,199 @@ export const GAME_CATALOG = {
     title: 'Optic Emporium — Eyewear Game',
     shortTitle: 'Optic Emporium',
     icon: '🎮',
-    path: '/games/eyewear-entrepreneur.html'
+    path: '/pkg/eyewear-entrepreneur/v1/'
   },
   'little-botanist-garden': {
     id: 'little-botanist-garden',
     title: 'Little Botanist Garden — From Seed to Plant',
     shortTitle: 'Little Botanist',
     icon: '🌻',
-    path: '/games/little-botanist-garden.html'
+    path: '/pkg/little-botanist-garden/v1/'
   },
   'real-botany-lab': {
     id: 'real-botany-lab',
     title: 'Real Botanist Lab — Photo Plant Cycle & Counter (1–30)',
     shortTitle: 'Real Botanist Lab',
     icon: '📸',
-    path: '/games/real-botany-lab.html'
+    path: '/pkg/real-botany-lab/v1/'
   },
   'petal-market': {
     id: 'petal-market',
     title: 'Petal Market — Flower Shop Maths & Counting',
     shortTitle: 'Petal Market',
     icon: '🌸',
-    path: '/games/petal-market.html'
+    path: '/pkg/petal-market/v1/'
   },
   'smart-food-shopper': {
     id: 'smart-food-shopper',
     title: 'The Smart Food Shopper — Supermarket Adventure',
     shortTitle: 'Smart Food Shopper',
     icon: '🛒',
-    path: '/games/smart-food-shopper.html'
+    path: '/pkg/smart-food-shopper/v1/'
   },
   'hydro-power-game': {
     id: 'hydro-power-game',
-    title: 'Hydro Power Quest — Water to Electricity (3D)',
-    shortTitle: 'Hydro Power 3D',
+    title: 'HydroForge 3D — Hydroelectric Power Plant',
+    shortTitle: 'HydroForge 3D',
     icon: '💧',
-    path: '/games/hydro-power-game.html'
+    path: '/pkg/hydro-power-game/v1/'
   },
   'eye-explorer': {
     id: 'eye-explorer',
     title: '3D Human Eye Explorer',
     shortTitle: '3D Eye Explorer',
     icon: '👁️',
-    path: '/sims/eye-explorer.html'
+    path: '/pkg/eye-explorer/v1/'
   },
   'plant-explorer': {
     id: 'plant-explorer',
     title: 'Plant Explorer 3D — Interactive Plant Model',
     shortTitle: 'Plant Explorer 3D',
     icon: '🌱',
-    path: '/sims/plant-explorer.html'
+    path: '/pkg/plant-explorer/v1/'
   },
   'digestive-explorer': {
     id: 'digestive-explorer',
     title: '3D Human Digestive System — Interactive Anatomy',
     shortTitle: '3D Digestive System',
     icon: '🧬',
-    path: '/sims/digestive-explorer.html'
+    path: '/pkg/digestive-explorer/v1/'
   },
   'digestive-process': {
     id: 'digestive-process',
     title: '3D Digestion System Complete Process',
     shortTitle: '3D Digestion Process',
     icon: '🧬',
-    path: '/sims/digestive-process.html'
+    path: '/pkg/digestive-process/v1/'
   },
   'digestive-skeleton': {
     id: 'digestive-skeleton',
     title: '3D Digestive System & Skeleton — Full Atlas',
     shortTitle: '3D Digestion + Bones',
     icon: '🦴',
-    path: '/sims/digestive-skeleton.html'
+    path: '/pkg/digestive-skeleton/v1/'
   },
   'digestive-body': {
     id: 'digestive-body',
     title: '3D Human Body & Digestion — Full Silhouette',
     shortTitle: '3D Human Body',
     icon: '🧍',
-    path: '/sims/digestive-body.html'
+    path: '/pkg/digestive-body/v1/'
   },
   'unit-economics': {
     id: 'unit-economics',
     title: 'Unit Economics & Break-Even Lab',
     shortTitle: 'Unit Economics Lab',
     icon: '📊',
-    path: '/sims/unit-economics.html'
+    path: '/pkg/unit-economics/v1/'
   }
 };
 
 export function resolveGameMeta(gameId) {
   const key = String(gameId || '').trim().toLowerCase();
-  return GAME_CATALOG[key] || GAME_CATALOG['eyewear-entrepreneur'];
+  if (GAME_CATALOG[key]) return GAME_CATALOG[key];
+  if (key && /^[a-z0-9-]{2,64}$/.test(key)) {
+    return {
+      id: key,
+      title: key,
+      shortTitle: key,
+      icon: '📦',
+      path: `/pkg/${key}/v1/`
+    };
+  }
+  return GAME_CATALOG['eyewear-entrepreneur'];
+}
+
+export async function resolvePackageOrFallback(gameId) {
+  const key = String(gameId || '').trim().toLowerCase();
+  const pkg = await getPackageMeta(key);
+  if (pkg) {
+    return {
+      id: pkg.id,
+      title: pkg.title,
+      shortTitle: pkg.shortTitle || pkg.title,
+      icon: pkg.icon || '📦',
+      path: `/pkg/${pkg.id}/v${pkg.version}/`,
+      version: pkg.version,
+      entry: pkg.entry,
+      status: pkg.status
+    };
+  }
+  return { ...resolveGameMeta(key), version: 1, entry: 'index.html', status: 'published' };
+}
+
+export async function listAvailablePackages() {
+  const pkgs = await listPackages({ includeDrafts: true });
+  if (pkgs.length > 0) return pkgs;
+  return Object.values(GAME_CATALOG);
 }
 
 export function normalizeInvite(inv) {
-  const meta = resolveGameMeta(inv?.gameId);
+  const rawPkgId = String(inv?.pkgId || inv?.gameId || 'eyewear-entrepreneur')
+    .trim()
+    .toLowerCase();
+  const meta = resolveGameMeta(rawPkgId);
   const code = String(inv?.code || 'SEED2026').trim().toUpperCase();
+  const id = String(inv?.id || '').trim() || `lnk_${deterministicTokenForCode(code)}`;
   const rawToken = String(inv?.sessionToken || '')
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '');
   const sessionToken = rawToken.length >= 8 ? rawToken : deterministicTokenForCode(code);
+  const expiresAt = inv?.expiresAt ? String(inv.expiresAt) : null;
+  const expMs = expiresAt ? new Date(expiresAt).getTime() : 0;
+
+  let encryptedToken = String(inv?.encryptedToken || '').trim();
+  if (encryptedToken.length < 48) {
+    encryptedToken = encryptSessionLinkPayload({
+      linkId: id,
+      code,
+      pkgId: meta.id,
+      exp: Number.isFinite(expMs) ? expMs : 0
+    });
+  }
 
   return {
+    id,
     code,
     sessionToken,
+    encryptedToken,
     title: String(inv?.title || 'Seedstone Optics & Entrepreneurship Challenge').trim(),
+    pkgId: meta.id,
     gameId: meta.id,
-    gameTitle: meta.title,
-    gameShortTitle: meta.shortTitle,
-    gameIcon: meta.icon,
-    gamePath: meta.path,
+    gameTitle: inv?.gameTitle || meta.title,
+    gameShortTitle: inv?.gameShortTitle || meta.shortTitle,
+    gameIcon: inv?.gameIcon || meta.icon,
+    gamePath: inv?.gamePath || meta.path,
+    expiresAt: expiresAt && Number.isFinite(expMs) ? new Date(expMs).toISOString() : null,
     createdAt: inv?.createdAt || '2026-01-01T00:00:00.000Z'
   };
 }
 
-export function createFreshInviteObject({ code, title, gameId }) {
+export function createFreshInviteObject({ code, title, gameId, gameMeta, expiresAt = null }) {
+  const id = generateLinkId();
+  const pkgId = String(gameMeta?.id || gameId || 'eyewear-entrepreneur').trim().toLowerCase();
+  const expMs = expiresAt ? new Date(expiresAt).getTime() : 0;
+  const encryptedToken = encryptSessionLinkPayload({
+    linkId: id,
+    code: String(code || '').trim().toUpperCase(),
+    pkgId,
+    exp: Number.isFinite(expMs) ? expMs : 0
+  });
+
   return normalizeInvite({
+    id,
     code,
     sessionToken: generateSessionToken(),
+    encryptedToken,
     title,
-    gameId,
+    pkgId,
+    gameId: pkgId,
+    gameTitle: gameMeta?.title,
+    gameShortTitle: gameMeta?.shortTitle,
+    gameIcon: gameMeta?.icon,
+    gamePath: gameMeta?.path,
+    expiresAt: expMs > 0 ? new Date(expMs).toISOString() : null,
     createdAt: new Date().toISOString()
   });
 }
@@ -138,7 +216,7 @@ export function normalizeEntry(entry) {
     ...entry,
     gameId: meta.id,
     gameTitle: entry?.gameTitle || meta.shortTitle,
-    gameIcon: meta.icon,
+    gameIcon: entry?.gameIcon || meta.icon,
     inviteCode: String(entry?.inviteCode || 'DIRECT').trim().toUpperCase() || 'DIRECT'
   };
 }
@@ -167,9 +245,7 @@ async function listAllBlobs(prefix) {
   let cursor;
   do {
     const page = await list({ prefix, cursor, limit: 1000 });
-    if (Array.isArray(page.blobs)) {
-      all.push(...page.blobs);
-    }
+    if (Array.isArray(page.blobs)) all.push(...page.blobs);
     cursor = page.hasMore ? page.cursor : undefined;
   } while (cursor);
   return all;
@@ -190,8 +266,7 @@ async function mapInBatches(items, batchSize, fn) {
   const results = [];
   for (let i = 0; i < items.length; i += batchSize) {
     const slice = items.slice(i, i + batchSize);
-    const chunk = await Promise.all(slice.map(fn));
-    results.push(...chunk);
+    results.push(...(await Promise.all(slice.map(fn))));
   }
   return results;
 }
@@ -219,11 +294,8 @@ export async function saveEntry(rawEntry) {
     return entry;
   }
   const existingIdx = GLOBAL_FALLBACK.entries.findIndex((e) => e.id === entry.id);
-  if (existingIdx >= 0) {
-    GLOBAL_FALLBACK.entries[existingIdx] = entry;
-  } else {
-    GLOBAL_FALLBACK.entries.push(entry);
-  }
+  if (existingIdx >= 0) GLOBAL_FALLBACK.entries[existingIdx] = entry;
+  else GLOBAL_FALLBACK.entries.push(entry);
   return entry;
 }
 
@@ -231,26 +303,19 @@ export async function deleteEntryById(id) {
   if (hasBlobStorage()) {
     if (id === 'ALL') {
       const blobs = await listAllBlobs(ENTRIES_PREFIX);
-      if (blobs.length > 0) {
-        await del(blobs.map((b) => b.url));
-      }
+      if (blobs.length > 0) await del(blobs.map((b) => b.url));
       return;
     }
     if (id) {
       const cleanId = String(id).replace(/[^a-zA-Z0-9_-]/g, '');
       const blobs = await listAllBlobs(`${ENTRIES_PREFIX}${cleanId}.json`);
-      if (blobs.length > 0) {
-        await del(blobs.map((b) => b.url));
-      }
+      if (blobs.length > 0) await del(blobs.map((b) => b.url));
     }
     return;
   }
 
-  if (id === 'ALL') {
-    GLOBAL_FALLBACK.entries = [];
-  } else if (id) {
-    GLOBAL_FALLBACK.entries = GLOBAL_FALLBACK.entries.filter((e) => e.id !== id);
-  }
+  if (id === 'ALL') GLOBAL_FALLBACK.entries = [];
+  else if (id) GLOBAL_FALLBACK.entries = GLOBAL_FALLBACK.entries.filter((e) => e.id !== id);
 }
 
 export async function listInvites() {
@@ -276,6 +341,7 @@ export async function findInviteByTokenOrCode(tokenOrCode) {
   const upper = clean.toUpperCase();
   const invites = await listInvites();
   return (
+    invites.find((inv) => inv.id === clean) ||
     invites.find((inv) => inv.sessionToken === lower) ||
     invites.find((inv) => inv.code === upper) ||
     null
@@ -294,11 +360,8 @@ export async function saveInvite(rawInvite) {
     return invite;
   }
   const idx = GLOBAL_FALLBACK.invites.findIndex((i) => i.code === invite.code);
-  if (idx >= 0) {
-    GLOBAL_FALLBACK.invites[idx] = invite;
-  } else {
-    GLOBAL_FALLBACK.invites.unshift(invite);
-  }
+  if (idx >= 0) GLOBAL_FALLBACK.invites[idx] = invite;
+  else GLOBAL_FALLBACK.invites.unshift(invite);
   return invite;
 }
 
@@ -308,9 +371,7 @@ export async function deleteInviteByCode(code) {
 
   if (hasBlobStorage()) {
     const blobs = await listAllBlobs(`${INVITES_PREFIX}${cleanCode}.json`);
-    if (blobs.length > 0) {
-      await del(blobs.map((b) => b.url));
-    }
+    if (blobs.length > 0) await del(blobs.map((b) => b.url));
     return;
   }
   GLOBAL_FALLBACK.invites = GLOBAL_FALLBACK.invites.filter((i) => i.code !== cleanCode);

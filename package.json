@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite --port 5173",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "pack": "node scripts/pack-modules.mjs",
+    "pack:upload": "node scripts/pack-modules.mjs --upload"
   },
   "keywords": [],
   "author": "",
@@ -17,6 +19,7 @@
     "@vercel/blob": "^2.9.0",
     "@vercel/functions": "^3.12.2",
     "@vitejs/plugin-react": "^6.3.0",
+    "fflate": "^0.8.4",
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
